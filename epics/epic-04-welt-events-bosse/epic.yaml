@@ -1,0 +1,87 @@
+schema_version: 1
+id: 4
+key: EPIC-04
+tree: product
+slug: welt-events-bosse
+title: Welt, Events, Bosse
+intent: >
+  Interaktive Umgebung, mindestens fuenf Ketten, dramaturgische Runde, alle
+  gelisteten Ereignisse, drei Mini-Bosse und drei Karten laut PRD.
+status: draft
+owner: swarm
+created: 2026-09-18
+relations:
+  depends_on: [1, 2]
+  supersedes: []
+  related: [3, 5]
+stories:
+  - id: US-04-01
+    file: stories/us-0401-umgebung-und-ketten.md
+  - id: US-04-02
+    file: stories/us-0402-rundenstruktur-und-ereignisse.md
+  - id: US-04-03
+    file: stories/us-0403-drei-mini-bosse.md
+  - id: US-04-04
+    file: stories/us-0404-drei-schauplaetze.md
+phases:
+  - key: P0
+    title: Umgebung
+    tasks:
+      - key: P0-T1
+        title: Interaktive Umgebung
+        artifact: src/
+        depends_on: []
+        criticality: high
+        estimate_hours: 4.0
+        story: US-04-01
+        status: pending
+      - key: P0-T2
+        title: Kettenreaktionen
+        artifact: src/
+        depends_on: [P0-T1]
+        criticality: high
+        estimate_hours: 4.0
+        story: US-04-01
+        status: pending
+  - key: P1
+    title: Runde und Events
+    tasks:
+      - key: P1-T1
+        title: Rundenstruktur
+        artifact: src/
+        depends_on: []
+        criticality: high
+        estimate_hours: 2.0
+        story: US-04-02
+        status: pending
+      - key: P1-T2
+        title: Ereignisse
+        artifact: src/
+        depends_on: [P1-T1]
+        criticality: high
+        estimate_hours: 4.0
+        story: US-04-02
+        status: pending
+  - key: P2
+    title: Mini-Bosse
+    tasks:
+      - key: P2-T1
+        title: Drei Mini-Bosse
+        artifact: src/
+        depends_on: [P1-T2]
+        criticality: high
+        estimate_hours: 4.0
+        story: US-04-03
+        status: pending
+  - key: P3
+    title: Karten
+    tasks:
+      - key: P3-T1
+        title: Drei Schauplaetze
+        artifact: src/
+        depends_on: [P0-T1]
+        criticality: high
+        estimate_hours: 4.0
+        story: US-04-04
+        status: pending
+risks: []

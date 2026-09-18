@@ -1,0 +1,61 @@
+schema_version: 1
+id: 2
+key: EPIC-02
+tree: product
+slug: ziele-und-spawn
+title: Ziele und Spawn
+intent: >
+  Zehn Zielarten, datengetriebene Flugbahnen, Seed-RNG und Difficulty Director
+  laut PRD.
+status: draft
+owner: swarm
+created: 2026-09-18
+relations:
+  depends_on: [1]
+  supersedes: []
+  related: [3, 4]
+stories:
+  - id: US-02-01
+    file: stories/us-0201-zehn-zielarten.md
+  - id: US-02-02
+    file: stories/us-0202-flugbahnen-und-spawn.md
+  - id: US-02-03
+    file: stories/us-0203-seed-und-difficulty-director.md
+phases:
+  - key: P0
+    title: Zielarten
+    tasks:
+      - key: P0-T1
+        title: Zehn Zielarten plus Pflichtfelder je Art
+        artifact: src/
+        depends_on: []
+        criticality: high
+        estimate_hours: 4.0
+        story: US-02-01
+        status: pending
+  - key: P1
+    title: Spawn und Director
+    tasks:
+      - key: P1-T1
+        title: Flugbahnen und Spawn
+        artifact: src/
+        depends_on: [P0-T1]
+        criticality: high
+        estimate_hours: 4.0
+        story: US-02-02
+        status: pending
+      - key: P1-T2
+        title: Seed und Difficulty Director
+        artifact: src/
+        depends_on: [P1-T1]
+        criticality: high
+        estimate_hours: 3.0
+        story: US-02-03
+        status: pending
+risks:
+  - id: PM-01
+    title: Zielarten weggelassen oder umbenannt
+    impact: 5
+    likelihood: mittel
+    mitigation: US-02-01 listet die zehn PRD-Namen
+    outcome: null

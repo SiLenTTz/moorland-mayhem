@@ -1,0 +1,90 @@
+schema_version: 1
+id: 1
+key: EPIC-01
+tree: product
+slug: kernloop
+title: Spielbarer Kernloop
+intent: >
+  Technischen Rahmen, Zielplattform und den 120-Sekunden-Kernloop mit Waffe
+  und Schussgefuehl aus dem PRD umsetzen.
+status: draft
+owner: swarm
+created: 2026-09-18
+relations:
+  depends_on: []
+  supersedes: []
+  related: [2, 3, 4, 5]
+stories:
+  - id: US-01-01
+    file: stories/us-0101-technik-und-befehle.md
+  - id: US-01-02
+    file: stories/us-0102-zielplattform.md
+  - id: US-01-03
+    file: stories/us-0103-kernloop-waffe-schussgefuehl.md
+  - id: US-01-04
+    file: stories/us-0104-architektur-kern.md
+phases:
+  - key: P0
+    title: Technischer Rahmen
+    tasks:
+      - key: P0-T1
+        title: Stack und Befehle
+        artifact: package.json
+        depends_on: []
+        criticality: high
+        estimate_hours: 3.0
+        story: US-01-01
+        status: pending
+      - key: P0-T2
+        title: Zielplattform
+        artifact: src/
+        depends_on: [P0-T1]
+        criticality: high
+        estimate_hours: 2.0
+        story: US-01-02
+        status: pending
+  - key: P1
+    title: Kernloop und Waffe
+    tasks:
+      - key: P1-T1
+        title: Runde und Steuerung
+        artifact: src/
+        depends_on: [P0-T1]
+        criticality: high
+        estimate_hours: 4.0
+        story: US-01-03
+        status: pending
+      - key: P1-T2
+        title: Waffe
+        artifact: src/
+        depends_on: [P1-T1]
+        criticality: high
+        estimate_hours: 4.0
+        story: US-01-03
+        status: pending
+      - key: P1-T3
+        title: Schussgefuehl
+        artifact: src/
+        depends_on: [P1-T2]
+        criticality: high
+        estimate_hours: 3.0
+        story: US-01-03
+        status: pending
+  - key: P2
+    title: Architektur-Kern
+    tasks:
+      - key: P2-T1
+        title: Module laut PRD (Kern)
+        artifact: src/
+        depends_on: [P1-T1]
+        criticality: high
+        estimate_hours: 3.0
+        story: US-01-04
+        status: pending
+risks:
+  - id: PM-02
+    title: Nur Scaffold statt rundem Spiel
+    impact: 5
+    likelihood: hoch
+    mitigation: Kernloop zuerst (PRD Vorgehensweise Punkt 3)
+    outcome: null

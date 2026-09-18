@@ -1,0 +1,58 @@
+schema_version: 1
+id: 3
+key: EPIC-03
+tree: product
+slug: punkte-und-combo
+title: Punkte und Combo
+intent: >
+  Punktefaktoren, Perfect Hit, Combos, Boni und die Rundenend-Auswertung D–SSS
+  laut PRD.
+status: draft
+owner: swarm
+created: 2026-09-18
+relations:
+  depends_on: [1, 2]
+  supersedes: []
+  related: [5]
+stories:
+  - id: US-03-01
+    file: stories/us-0301-punktefaktoren-und-perfect-hit.md
+  - id: US-03-02
+    file: stories/us-0302-combos-und-boni.md
+  - id: US-03-03
+    file: stories/us-0303-rundenende-auswertung.md
+phases:
+  - key: P0
+    title: Punkte
+    tasks:
+      - key: P0-T1
+        title: Punktefaktoren und Perfect Hit
+        artifact: src/
+        depends_on: []
+        criticality: high
+        estimate_hours: 3.0
+        story: US-03-01
+        status: pending
+  - key: P1
+    title: Combo
+    tasks:
+      - key: P1-T1
+        title: Combos und Boni
+        artifact: src/
+        depends_on: [P0-T1]
+        criticality: high
+        estimate_hours: 3.0
+        story: US-03-02
+        status: pending
+  - key: P2
+    title: Rundenende
+    tasks:
+      - key: P2-T1
+        title: Rundenende-Auswertung
+        artifact: src/
+        depends_on: [P1-T1]
+        criticality: high
+        estimate_hours: 3.0
+        story: US-03-03
+        status: pending
+risks: []

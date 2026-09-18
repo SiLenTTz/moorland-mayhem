@@ -1,0 +1,116 @@
+schema_version: 1
+id: 5
+key: EPIC-05
+tree: product
+slug: modi-meta-abnahme
+title: Modi, Meta, Abnahme
+intent: >
+  Sechs Modi, Fortschritt, UI, Grafik/Audio/Feel, A11y, Rest-Architektur,
+  Tests, README, Vorgehensweise und alle 15 Abnahmekriterien laut PRD.
+status: draft
+owner: swarm
+created: 2026-09-18
+relations:
+  depends_on: [1, 2, 3, 4]
+  supersedes: []
+  related: []
+stories:
+  - id: US-05-01
+    file: stories/us-0501-sechs-spielmodi.md
+  - id: US-05-02
+    file: stories/us-0502-fortschritt-herausforderungen.md
+  - id: US-05-03
+    file: stories/us-0503-ui-hud-ansichten.md
+  - id: US-05-04
+    file: stories/us-0504-grafik-animation-audio-feel.md
+  - id: US-05-05
+    file: stories/us-0505-einstellungen-barrierefreiheit.md
+  - id: US-05-06
+    file: stories/us-0506-architektur-performance-debug.md
+  - id: US-05-07
+    file: stories/us-0507-tests-readme-abnahme.md
+phases:
+  - key: P0
+    title: Modi
+    tasks:
+      - key: P0-T1
+        title: Sechs Spielmodi
+        artifact: src/
+        depends_on: []
+        criticality: high
+        estimate_hours: 4.0
+        story: US-05-01
+        status: pending
+  - key: P1
+    title: Fortschritt
+    tasks:
+      - key: P1-T1
+        title: Fortschritt und Herausforderungen
+        artifact: src/
+        depends_on: []
+        criticality: medium
+        estimate_hours: 3.0
+        story: US-05-02
+        status: pending
+  - key: P2
+    title: UI
+    tasks:
+      - key: P2-T1
+        title: Alle UI-Ansichten und HUD
+        artifact: src/
+        depends_on: []
+        criticality: high
+        estimate_hours: 4.0
+        story: US-05-03
+        status: pending
+  - key: P3
+    title: Feel
+    tasks:
+      - key: P3-T1
+        title: Grafik, Animation, Audio, Feel, Polish
+        artifact: src/
+        depends_on: []
+        criticality: high
+        estimate_hours: 4.0
+        story: US-05-04
+        status: pending
+  - key: P4
+    title: A11y
+    tasks:
+      - key: P4-T1
+        title: Einstellungen und Barrierefreiheit
+        artifact: src/
+        depends_on: [P2-T1]
+        criticality: high
+        estimate_hours: 3.0
+        story: US-05-05
+        status: pending
+  - key: P5
+    title: Technik Rest
+    tasks:
+      - key: P5-T1
+        title: Architektur Rest, Performance, Debug
+        artifact: src/
+        depends_on: []
+        criticality: high
+        estimate_hours: 3.0
+        story: US-05-06
+        status: pending
+  - key: P6
+    title: Abnahme
+    tasks:
+      - key: P6-T1
+        title: Tests, README, Abnahme
+        artifact: README.md
+        depends_on: [P0-T1, P1-T1, P2-T1, P3-T1, P4-T1, P5-T1]
+        criticality: high
+        estimate_hours: 4.0
+        story: US-05-07
+        status: pending
+risks:
+  - id: PM-07
+    title: Platzhalter im fertigen Spiel
+    impact: 4
+    likelihood: hoch
+    mitigation: US-05-07 Abnahmekriterium 10
+    outcome: null

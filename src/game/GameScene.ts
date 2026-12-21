@@ -1,8 +1,14 @@
 import { SpawnDirector } from './SpawnDirector';
+import { EventDirector, type EventModifiers, type PlannedEvent } from './EventDirector';
+import { ChainDirector } from './ChainDirector';
+import { Boss } from './Boss';
+import { ensureBossTextures } from '../render/shapes/bosses';
+import { BOSS_BY_ID, type BossId } from '../config/bosses';
+import { computeMusicIntensity } from './logic/intensity';
 import { DifficultyDirector } from './DifficultyDirector';
 import { ensureBirdFrameTextures } from '../render/shapes/birds';
 import { NEUTRAL_ACCURACY, intervalScale } from './logic/difficulty';
-import { SwarmTracker } from './logic/scoring';
+import { SLOWMO_SCALE, SwarmTracker } from './logic/scoring';
 import { shoot, reload as reloadWeapon, spawnTarget } from './shooting';
 import {
   resume as resumeRound,
@@ -69,6 +75,12 @@ export class GameScene extends Phaser.Scene {
   spawnAccMs = 0;
   windActive = false;
   spawner: SpawnDirector | null = null;
+  events: EventDirector | null = null;
+  boss: Boss | null = null;
+  chains: ChainDirector | null = null;
+  riftActive = false;
+  fogBaseAlpha = -1;
+  musicAccMs = 0;
   readonly difficulty = new DifficultyDirector();
   readonly swarm = new SwarmTracker();
   swarmArmed = false;
@@ -123,15 +135,25 @@ export class GameScene extends Phaser.Scene {
     this.weaponView = null;
     this.debug = null;
     this.fog = null;
+    this.events = null;
+    this.boss = null;
+    this.chains = null;
+    this.riftActive = false;
+    this.fogBaseAlpha = -1;
+    this.musicAccMs = 0;
   }
 
   create(): void {
     ensureBirdFrameTextures(this);
+    ensureBossTextures(this);
     this.spawner = new SpawnDirector(this.spawnRng, {
       spawn: (plan) => spawnTarget(this, plan),
       counts: () => this.pool?.countsByType() ?? {},
       bounds: () => this.bounds,
     });
+    this.events = new EventDirector(this.rng.fork('events'), this.map);
+    this.events.planRound();
+    this.chains = new ChainDirector(this, this.map);
     const width = this.scale.width;
     const height = this.scale.height;
     updateBounds(this, width, height);
@@ -190,7 +212,10 @@ export class GameScene extends Phaser.Scene {
     )
       return;
     const dtMs = Math.min(Math.max(0, delta), 50);
-    const worldDt = this.effects.beginFrame(dtMs);
+    const modifiers = this.events?.modifiers() ?? null;
+    this.syncRift(modifiers?.slowmo ?? 1);
+    const worldDt = this.effects.beginFrame(dtMs) * this.timeScale(modifiers);
+    this.runEvents(worldDt);
 
     this.crosshair.update(dtMs);
     if (this.fog) this.fog.tilePositionX += dtMs * 0.012;
@@ -219,13 +244,15 @@ export class GameScene extends Phaser.Scene {
     this.crosshair.setReload(this.weapon.reloadProgress, this.weapon.isReloading);
     this.weaponView.update(worldDt, this.weapon.reloadProgress, this.weapon.isReloading);
 
-    this.combo.update(worldDt);
+    this.combo.update(worldDt / Math.max(0.5, modifiers?.comboWindowScale ?? 1));
     this.pool.update(worldDt, (target) => {
       if (target.escaped) this.stats.escaped += 1;
     });
 
     this.spawnAccMs += worldDt;
-    const interval = spawnIntervalMs(progress) * intervalScale(this.difficulty.value);
+    const interval =
+      (spawnIntervalMs(progress) * intervalScale(this.difficulty.value)) /
+      Math.max(0.25, modifiers?.spawnMult ?? 1);
     let guard = 0;
     while (this.spawnAccMs >= interval && guard < 4) {
       this.spawnAccMs -= interval;
@@ -248,6 +275,7 @@ export class GameScene extends Phaser.Scene {
       },
       this.roundTotalMs,
     );
+    this.applyEventModifiers(modifiers);
     this.spawner?.updateWind(dtMs);
     this.windActive = this.spawner?.windActive ?? false;
     const drift = this.windActive ? (this.spawner?.windVector.x ?? 0) : 0;
@@ -258,6 +286,24 @@ export class GameScene extends Phaser.Scene {
       emitTime(this);
       emitCombo(this, this.combo.state);
     }
+    this.boss?.update(worldDt);
+    if (this.boss?.isGone) {
+      this.boss.destroy();
+      this.boss = null;
+    }
+    this.chains?.update(this.time.now);
+    this.musicAccMs += dtMs;
+    if (this.musicAccMs >= 500) {
+      this.musicAccMs = 0;
+      audio.setIntensity(
+        computeMusicIntensity({
+          progress,
+          comboCount: this.combo.state.count,
+          eventIntensity: modifiers?.musicIntensity ?? null,
+          bossActive: this.boss !== null && this.boss.state === 'active',
+        }),
+      );
+    }
     this.debug?.update(dtMs);
   }
   resume(): void {
@@ -266,7 +312,10 @@ export class GameScene extends Phaser.Scene {
 
   eventMultiplier(): number {
     const progress = 1 - this.timeLeftMs / ROUND.durationMs;
-    return progress >= HIT_FACTORS.finalPhaseStart ? HIT_FACTORS.finalPhaseMult : 1;
+    const phaseMult = progress >= HIT_FACTORS.finalPhaseStart ? HIT_FACTORS.finalPhaseMult : 1;
+    return (
+      phaseMult * (this.events?.modifiers().scoreMult ?? 1) * (this.chains?.scoreMultiplier ?? 1)
+    );
   }
 
   trySpawn(progress: number): void {
@@ -276,6 +325,92 @@ export class GameScene extends Phaser.Scene {
   }
 
   // ---------------------------------------------------------------- control
+
+  /* ---------------------------------- events / boss ---------------------------------- */
+
+  private timeScale(modifiers: EventModifiers | null): number {
+    let scale = modifiers?.slowmo ?? 1;
+    if (this.slowmoUntil > this.time.now) scale *= SLOWMO_SCALE;
+    return Math.min(1, Math.max(0.2, scale));
+  }
+
+  private syncRift(eventSlowmo: number): void {
+    const rift = eventSlowmo < 1;
+    if (rift === this.riftActive) return;
+    this.riftActive = rift;
+    appEvents.emit('game:rift', { active: rift });
+  }
+
+  private runEvents(worldDt: number): void {
+    const director = this.events;
+    if (!director) return;
+    const { started, ended } = director.update(worldDt);
+    for (const planned of ended) this.endEvent(planned);
+    for (const planned of started) this.startEvent(planned);
+  }
+
+  private startEvent(planned: PlannedEvent): void {
+    const fx = planned.config.effects;
+    audio.eventStart();
+    if (!planned.bossId) this.effects?.bannerText(t(planned.config.announceKey));
+    appEvents.emit('game:event', {
+      kind: 'start',
+      eventId: planned.id,
+      text: t(planned.config.announceKey),
+      remainingMs: planned.endMs - planned.startMs,
+      rain: fx.rain ?? false,
+    });
+    if (fx.bonusTimeMs) {
+      this.timeLeftMs += fx.bonusTimeMs;
+      this.roundTotalMs += fx.bonusTimeMs;
+      emitTime(this);
+      this.effects?.bonusText(
+        this.bounds.width / 2,
+        this.bounds.height * 0.3,
+        t('boss.reward.time', { seconds: Math.round(fx.bonusTimeMs / 1000) }),
+      );
+    }
+    if (fx.ambience) audio.setEventAmbience(fx.ambience);
+    if (fx.fogDensity !== undefined) this.setFogAlpha(fx.fogDensity);
+    if (planned.bossId) this.spawnBoss(planned.bossId);
+  }
+
+  private endEvent(planned: PlannedEvent): void {
+    appEvents.emit('game:event', {
+      kind: 'end',
+      eventId: planned.id,
+      text: '',
+      remainingMs: 0,
+      rain: false,
+    });
+    audio.setEventAmbience(null);
+    if (planned.config.effects.fogDensity !== undefined) this.setFogAlpha(null);
+    if (planned.bossId) this.boss?.retreat();
+  }
+
+  private setFogAlpha(density: number | null): void {
+    if (!this.fog) return;
+    if (this.fogBaseAlpha < 0) this.fogBaseAlpha = this.fog.alpha;
+    this.fog.setAlpha(density === null ? this.fogBaseAlpha : density);
+  }
+
+  private spawnBoss(bossId: BossId): void {
+    const config = BOSS_BY_ID[bossId];
+    if (!config) return;
+    this.boss?.destroy();
+    this.boss = new Boss(this, config, () => {
+      this.events?.endActive();
+    });
+    this.boss.begin();
+  }
+
+  private applyEventModifiers(modifiers: EventModifiers | null): void {
+    if (!this.spawner) return;
+    this.spawner.spawnMult = modifiers?.spawnMult ?? 1;
+    this.spawner.speedMult = modifiers?.speedMult ?? 1;
+    this.spawner.bonusTypes = modifiers?.bonusTypes ?? [];
+    this.spawner.setWindOverride(modifiers?.windActive ? { x: modifiers.windX, y: 0 } : null);
+  }
 
   togglePause(): void {
     if (this.phase === 'running') pause(this);
@@ -308,6 +443,10 @@ export class GameScene extends Phaser.Scene {
     for (const unsubscribe of this.unsubscribers) unsubscribe();
     this.unsubscribers = [];
     this.pool?.destroy();
+    this.boss?.destroy();
+    this.boss = null;
+    this.events = null;
+    this.chains = null;
     this.effects?.destroy();
     this.crosshair?.destroy();
     this.weaponView?.destroy();

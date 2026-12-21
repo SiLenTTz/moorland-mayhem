@@ -77,7 +77,10 @@ export abstract class View {
     this.build();
     this.root.classList.add(ENTER_CLASS);
     parent.appendChild(this.root);
-    requestAnimationFrame(() => this.root.classList.remove(ENTER_CLASS));
+    const reveal = (): void => this.root.classList.remove(ENTER_CLASS);
+    requestAnimationFrame(reveal);
+    // Hidden tabs throttle rAF – overlays must still become visible when focus returns.
+    window.setTimeout(reveal, 160);
     return this;
   }
 

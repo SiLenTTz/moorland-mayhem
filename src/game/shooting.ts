@@ -41,6 +41,11 @@ export function shoot(scene: GameScene, x: number, y: number): void {
   const tip = scene.weaponView.muzzleTip();
   scene.effects.muzzle(tip.x, tip.y);
   scene.stats.shots += 1;
+  const bossHit = scene.boss?.hitTest(x, y);
+  if (bossHit) {
+    scene.boss?.applyHit(bossHit, x, y);
+    return;
+  }
 
   const hit = findHit(scene, x, y);
   if (!hit) {
@@ -79,6 +84,7 @@ export function registerHit(
   if (!resolveSpecial(scene, target, x, y)) return;
   const typeId = target.typeId ?? 'moorflatterer';
   const type = TARGET_TYPES[typeId as TargetTypeId];
+  scene.chains?.onTargetHit(typeId);
 
   const now = scene.time.now;
   scene.hitTimes = scene.hitTimes.filter((stamp) => now - stamp <= HIT_FACTORS.multikillWindowMs);
@@ -95,6 +101,7 @@ export function registerHit(
     kind !== null &&
     (HIT_FACTORS.trickshotKinds as readonly string[]).includes(kind) &&
     precision >= HIT_FACTORS.trickshotMinPrecision;
+  const chainTrickshot = scene.chains?.trickshotActive ?? false;
   const longshot = target.depth <= HIT_FACTORS.longshotMaxDepth;
   const breakdown = computeHitTyped(
     {
@@ -108,7 +115,7 @@ export function registerHit(
       multikill,
       swarm,
       longshot,
-      trickshot,
+      trickshot: trickshot || chainTrickshot,
     },
     type.basePoints,
   );

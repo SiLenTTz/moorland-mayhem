@@ -1,5 +1,7 @@
 import type { ComboPhase } from '../game/logic/combo';
 import type { GamePhase, RoundResults } from '../game/logic/roundResult';
+import type { EventId } from '../config/events';
+import type { BossId } from '../config/bosses';
 /**
  * Typed event bus. Payload types are declared once in `AppEvents`; `on` returns an
  * unsubscribe function so listeners can be cleaned up deterministically (scene teardown).
@@ -10,6 +12,28 @@ import type { MapId } from '../config/maps';
 import type { SaveData } from './save';
 
 // Type alias (not interface) so the object type carries an implicit index signature and satisfies `EventMap`.
+export interface GameEventPayload {
+  kind: 'start' | 'end';
+  eventId: EventId;
+  /** Translated banner text (empty on end). */
+  text: string;
+  remainingMs: number;
+  rain: boolean;
+}
+
+export interface GameBossPayload {
+  state: 'intro' | 'active' | 'defeated' | 'retreated';
+  bossId: BossId;
+  hp: number;
+  maxHp: number;
+  phaseIndex: number;
+  phaseCount: number;
+  armorStage: number;
+  maxArmorStages: number;
+  name: string;
+  phaseName: string;
+}
+
 export type AppEvents = {
   'language:changed': { language: Language; previous: Language };
   'settings:changed': { settings: Settings; previous: Settings };
@@ -31,6 +55,17 @@ export type AppEvents = {
   'game:ammo': { ammo: number; magazineSize: number; reloading: boolean; reloadProgress: number };
   'game:comboMilestone': { count: number; multiplier: number };
   'game:roundEnd': { results: RoundResults };
+  'game:event': GameEventPayload;
+  'game:boss': GameBossPayload;
+  'game:rift': { active: boolean };
+  'game:chain': {
+    chainId: string;
+    name: string;
+    stepIndex: number;
+    totalSteps: number;
+    completed: boolean;
+  };
+  'game:achievement': { key: string; text: string };
 };
 
 /** Constraint for custom event maps (event name → payload type). */

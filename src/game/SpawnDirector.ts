@@ -25,6 +25,10 @@ export const WIND_MIN_GAP_MS = 22_000;
 export const WIND_MAX_GAP_MS = 38_000;
 export const WIND_DURATION_MS = 9_000;
 export const SPAWN_CATCHUP_CAP = 3;
+/** Chance per spawn tick to force a bonus target type while an event requests one. */
+export const BONUS_TYPE_CHANCE = 0.35;
+/** Cap of simultaneously active bonus targets per type. */
+export const BONUS_TYPE_CAP = 4;
 
 /**
  * Owns spawn cadence, type choice, formations and the wind cycle.
@@ -33,6 +37,11 @@ export const SPAWN_CATCHUP_CAP = 3;
 export class SpawnDirector {
   windActive = false;
   windVector = { x: 0, y: 0 };
+  /** Event modifiers (1 = neutral). */
+  spawnMult = 1;
+  speedMult = 1;
+  bonusTypes: readonly TargetTypeId[] = [];
+  private windOverride: { x: number; y: number } | null = null;
   private windTimerMs = WIND_FIRST_DELAY_MS;
   private accMs = 0;
 
@@ -42,7 +51,7 @@ export class SpawnDirector {
   ) {}
 
   intervalMs(progress: number, difficulty: number): number {
-    return spawnIntervalMs(progress) * intervalScale(difficulty);
+    return (spawnIntervalMs(progress) * intervalScale(difficulty)) / Math.max(0.25, this.spawnMult);
   }
 
   maxActive(progress: number, difficulty: number): number {
@@ -67,7 +76,27 @@ export class SpawnDirector {
   }
 
   /** Wind cycle: off for 22–38 s, then on for 9 s (Sturmvogel window). */
+  /** Force wind while an event lasts (null hands control back to the wind timer). */
+  setWindOverride(vector: { x: number; y: number } | null): void {
+    if (vector) {
+      this.windOverride = { x: vector.x, y: vector.y };
+      this.windActive = true;
+      this.windVector = { x: vector.x, y: vector.y };
+      return;
+    }
+    if (!this.windOverride) return;
+    this.windOverride = null;
+    this.windActive = false;
+    this.windVector = { x: 0, y: 0 };
+    this.windTimerMs = Math.max(this.windTimerMs, WIND_MIN_GAP_MS / 2);
+  }
+
   updateWind(dtMs: number): void {
+    if (this.windOverride) {
+      this.windActive = true;
+      this.windVector = { x: this.windOverride.x, y: this.windOverride.y };
+      return;
+    }
     this.windTimerMs -= dtMs;
     if (this.windTimerMs > 0) return;
     if (this.windActive) {
@@ -87,9 +116,10 @@ export class SpawnDirector {
   /** Picks a type and spawns it (plus formation / flock siblings). */
   trySpawn(progress: number, difficulty: number, active: number): void {
     if (active >= this.maxActive(progress, difficulty)) return;
-    const typeId = pickTargetType(this.rng, progress, this.host.counts(), {
-      windActive: this.windActive,
-    });
+    const counts = this.host.counts();
+    let typeId = this.pickBonusType(counts);
+    if (!typeId)
+      typeId = pickTargetType(this.rng, progress, counts, { windActive: this.windActive });
     if (!typeId) return;
     const type = TARGET_TYPES[typeId];
     const size = formationSize(type, this.rng);
@@ -105,7 +135,7 @@ export class SpawnDirector {
       if (!plan) break;
       this.host.spawn({
         ...plan,
-        speed: clampSpeed(type, plan.speed * speedScale(difficulty)),
+        speed: clampSpeed(type, plan.speed * speedScale(difficulty) * this.speedMult),
         flight:
           i === 0
             ? plan.flight
@@ -114,9 +144,22 @@ export class SpawnDirector {
     }
   }
 
+  private pickBonusType(
+    counts: Readonly<Partial<Record<TargetTypeId, number>>>,
+  ): TargetTypeId | null {
+    if (this.bonusTypes.length === 0 || !this.rng.chance(BONUS_TYPE_CHANCE)) return null;
+    const typeId = this.bonusTypes[this.rng.int(0, this.bonusTypes.length - 1)];
+    if (!typeId || (counts[typeId] ?? 0) >= BONUS_TYPE_CAP) return null;
+    return typeId;
+  }
+
   reset(): void {
     this.windActive = false;
     this.windVector = { x: 0, y: 0 };
+    this.spawnMult = 1;
+    this.speedMult = 1;
+    this.bonusTypes = [];
+    this.windOverride = null;
     this.windTimerMs = WIND_FIRST_DELAY_MS;
     this.accMs = 0;
   }

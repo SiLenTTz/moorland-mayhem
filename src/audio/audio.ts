@@ -4,6 +4,7 @@
  * Every play* method is a no-op until `ready`.
  */
 import { appEvents } from '../core/events';
+import type { EventAmbience } from '../config/events';
 import { DEFAULT_SETTINGS, type Volumes } from '../core/settings';
 import type { MapId } from '../config/maps';
 import { DEFAULT_MAP_ID } from '../config/maps';
@@ -13,6 +14,11 @@ import {
   createImpulseResponse,
   createNoiseBuffer,
   playBossIntro,
+  playBell,
+  playBossDefeat,
+  playBossPhase,
+  playChainStep,
+  playEventStart,,
   playComboMilestone,
   playEmptyClick,
   playHit,
@@ -28,6 +34,15 @@ import {
 } from './sfx';
 
 /** Hard cap on simultaneously sounding sfx sources. */
+/** Event ambience requests are mapped onto the existing map profiles. */
+const EVENT_AMBIENCE_MAP: Readonly<Record<EventAmbience, MapId>> = {
+  rain: 'sturmklippen',
+  storm: 'sturmklippen',
+  night: 'mondbruch',
+  fireflies: 'nebelmoor',
+  frogs: 'nebelmoor',
+};
+
 export const MAX_VOICES = 24;
 const UNLOCK_EVENTS: readonly (keyof WindowEventMap)[] = ['pointerdown', 'keydown'];
 
@@ -180,6 +195,25 @@ class AudioManager {
   }
   bossIntro(): void {
     this.play(playBossIntro);
+  }
+  bossPhase(phase: number): void {
+    this.play((kit) => playBossPhase(kit, phase));
+  }
+  bossDefeat(): void {
+    this.play(playBossDefeat);
+  }
+  chainStep(step: number): void {
+    this.play((kit) => playChainStep(kit, step));
+  }
+  eventStart(): void {
+    this.play(playEventStart);
+  }
+  bell(): void {
+    this.play(playBell);
+  }
+  /** Swap the ambience layer while an event runs (null restores the map profile). */
+  setEventAmbience(kind: EventAmbience | null): void {
+    this.ambience?.setMap(kind ? EVENT_AMBIENCE_MAP[kind] : this.pendingMap);
   }
 
   /* --------------------------------- control --------------------------------- */

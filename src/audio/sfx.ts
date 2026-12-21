@@ -317,3 +317,116 @@ export const playBossIntro: Synth = (kit) => [
     filter: { type: 'lowpass', freq: 300 },
   }),
 ];
+
+/** Boss phase change: metallic scrape + rising alarm. */
+export function playBossPhase(kit: SfxKit, phase = 1): AudioScheduledSourceNode[] {
+  const base = 110 / Math.max(1, phase);
+  return [
+    noiseBurst(kit, {
+      duration: 0.45,
+      gain: 0.3,
+      attack: 0.01,
+      filter: { type: 'bandpass', freq: 1800, freqEnd: 600, q: 2 },
+    }),
+    tone(kit, {
+      type: 'sawtooth',
+      freq: base * 2,
+      freqEnd: base * 3,
+      duration: 0.5,
+      gain: 0.25,
+      attack: 0.02,
+    }),
+    tone(kit, {
+      type: 'square',
+      freq: base * 4,
+      duration: 0.3,
+      gain: 0.12,
+      attack: 0.02,
+      delay: 0.18,
+      reverb: 0.3,
+    }),
+  ];
+}
+
+/** Boss defeat: big low boom + falling feather arpeggio. */
+export const playBossDefeat: Synth = (kit) => [
+  tone(kit, {
+    type: 'sine',
+    freq: 70,
+    freqEnd: 32,
+    duration: 1.2,
+    gain: 0.6,
+    attack: 0.01,
+    reverb: 0.4,
+  }),
+  noiseBurst(kit, {
+    duration: 1.4,
+    gain: 0.45,
+    attack: 0.02,
+    filter: { type: 'lowpass', freq: 1600, freqEnd: 120, q: 0.8 },
+  }),
+  ...[0, 2, 4, 7].map((degree, i) =>
+    tone(kit, {
+      type: 'triangle',
+      freq: pentaFreq(440, degree),
+      freqEnd: pentaFreq(440, degree) * 0.5,
+      duration: 0.35,
+      gain: 0.18,
+      attack: 0.01,
+      delay: 0.25 + i * 0.12,
+      reverb: 0.5,
+    }),
+  ),
+];
+
+/** Chain station resolved: pentatonic blip rising with the step index. */
+export function playChainStep(kit: SfxKit, step = 0): AudioScheduledSourceNode[] {
+  const freq = pentaFreq(330, Math.min(7, Math.max(0, step)));
+  return [
+    tone(kit, { type: 'triangle', freq, duration: 0.28, gain: 0.3, attack: 0.005, reverb: 0.35 }),
+    tone(kit, {
+      type: 'sine',
+      freq: freq * 2,
+      duration: 0.22,
+      gain: 0.12,
+      attack: 0.005,
+      delay: 0.06,
+    }),
+  ];
+}
+
+/** Round event starts: airy swell with two rising tones. */
+export const playEventStart: Synth = (kit) => [
+  noiseBurst(kit, {
+    duration: 0.9,
+    gain: 0.14,
+    attack: 0.3,
+    filter: { type: 'highpass', freq: 1200, q: 0.6 },
+  }),
+  tone(kit, {
+    type: 'sine',
+    freq: 330,
+    freqEnd: 660,
+    duration: 0.6,
+    gain: 0.22,
+    attack: 0.05,
+    reverb: 0.4,
+  }),
+  tone(kit, {
+    type: 'triangle',
+    freq: 495,
+    freqEnd: 990,
+    duration: 0.5,
+    gain: 0.14,
+    attack: 0.05,
+    delay: 0.14,
+  }),
+];
+
+/** Bell (chain payoff station): inharmonic partials with long reverb tail. */
+export const playBell: Synth = (kit) => [
+  tone(kit, { type: 'sine', freq: 880, duration: 1.6, gain: 0.35, attack: 0.004, reverb: 0.6 }),
+  tone(kit, { type: 'sine', freq: 1320, duration: 1.1, gain: 0.18, attack: 0.004, reverb: 0.6 }),
+  tone(kit, { type: 'sine', freq: 440, duration: 1.8, gain: 0.2, attack: 0.004, reverb: 0.6 }),
+  tone(kit, { type: 'sine', freq: 2093, duration: 0.6, gain: 0.08, attack: 0.004, reverb: 0.6 }),
+];

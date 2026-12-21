@@ -10,7 +10,11 @@ const HIT_QUIPS: readonly TranslationKey[] = [
   'hit.quip.6',
 ];
 
-const PERFECT_QUIPS: readonly TranslationKey[] = ['hit.perfect.1', 'hit.perfect.2', 'hit.perfect.3'];
+const PERFECT_QUIPS: readonly TranslationKey[] = [
+  'hit.perfect.1',
+  'hit.perfect.2',
+  'hit.perfect.3',
+];
 
 const MISS_QUIPS: readonly TranslationKey[] = ['miss.quip.1', 'miss.quip.2', 'miss.quip.3'];
 

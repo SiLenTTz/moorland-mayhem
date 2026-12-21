@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { COMBO } from '../src/config/balancing';
-import { COMBO_MAX_MULTIPLIER, COMBO_SALVAGE_THRESHOLD, COMBO_STEP, Combo, comboMultiplierFor } from '../src/game/logic/combo';
+import {
+  COMBO_MAX_MULTIPLIER,
+  COMBO_SALVAGE_THRESHOLD,
+  COMBO_STEP,
+  Combo,
+  comboMultiplierFor,
+} from '../src/game/logic/combo';
 
 describe('Combo', () => {
   it('starts idle with multiplier 1', () => {

@@ -27,24 +27,45 @@ export class ResultsView extends View {
   protected build(): void {
     const r = this.options.results;
     const scoreValue = el('span', { class: 'results__score-value', text: '0' });
-    const rankBadge = el('div', { class: `rank-badge rank-badge--${r.rank.toLowerCase()}`, attrs: { 'data-rank': r.rank } }, [
-      el('span', { class: 'rank-badge__label', text: t('results.rank') }),
-      el('span', { class: 'rank-badge__value', text: r.rank }),
-    ]);
+    const rankBadge = el(
+      'div',
+      { class: `rank-badge rank-badge--${r.rank.toLowerCase()}`, attrs: { 'data-rank': r.rank } },
+      [
+        el('span', { class: 'rank-badge__label', text: t('results.rank') }),
+        el('span', { class: 'rank-badge__value', text: r.rank }),
+      ],
+    );
 
     const bestLine = r.isHighscore
       ? el('p', { class: 'results__best results__best--record', text: t('results.newRecord') })
-      : el('p', { class: 'results__best', text: `${t('results.best')}: ${formatNumber(r.previousBest?.score ?? 0)} ${r.previousBest?.rank ?? ''}`.trim() });
-    const nextLine = r.nextThreshold !== null && r.next
-      ? el('p', { class: 'results__next', text: t('results.nextRank', { points: formatNumber(Math.max(0, r.nextThreshold - r.score)), rank: r.next }) })
-      : el('p', { class: 'results__next', text: t('results.maxRank') });
+      : el('p', {
+          class: 'results__best',
+          text: `${t('results.best')}: ${formatNumber(r.previousBest?.score ?? 0)} ${r.previousBest?.rank ?? ''}`.trim(),
+        });
+    const nextLine =
+      r.nextThreshold !== null && r.next
+        ? el('p', {
+            class: 'results__next',
+            text: t('results.nextRank', {
+              points: formatNumber(Math.max(0, r.nextThreshold - r.score)),
+              rank: r.next,
+            }),
+          })
+        : el('p', { class: 'results__next', text: t('results.maxRank') });
 
-    const stat = (label: string, value: string): HTMLElement => el('div', { class: 'stat' }, [el('span', { class: 'stat__label', text: label }), el('span', { class: 'stat__value', text: value })]);
+    const stat = (label: string, value: string): HTMLElement =>
+      el('div', { class: 'stat' }, [
+        el('span', { class: 'stat__label', text: label }),
+        el('span', { class: 'stat__value', text: value }),
+      ]);
 
     const panel = el('div', { class: 'panel results-panel' }, [
       el('h2', { class: 'panel__title panel__title--big', text: t('results.title') }),
       el('div', { class: 'results__headline' }, [
-        el('div', { class: 'results__score' }, [el('div', { class: 'results__label', text: t('results.score') }), scoreValue]),
+        el('div', { class: 'results__score' }, [
+          el('div', { class: 'results__label', text: t('results.score') }),
+          scoreValue,
+        ]),
         rankBadge,
       ]),
       bestLine,

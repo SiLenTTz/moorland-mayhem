@@ -18,14 +18,20 @@ class TextPool {
     private readonly depth: number,
   ) {
     for (let i = 0; i < size; i += 1) {
-      this.free.push(scene.add.text(0, 0, '', style).setOrigin(0.5).setDepth(depth).setVisible(false));
+      this.free.push(
+        scene.add.text(0, 0, '', style).setOrigin(0.5).setDepth(depth).setVisible(false),
+      );
     }
   }
 
   acquire(): Phaser.GameObjects.Text {
     const item = this.free.shift();
     if (item) return item;
-    const spare = this.scene.add.text(0, 0, '', this.style).setOrigin(0.5).setDepth(this.depth).setVisible(false);
+    const spare = this.scene.add
+      .text(0, 0, '', this.style)
+      .setOrigin(0.5)
+      .setDepth(this.depth)
+      .setVisible(false);
     return spare;
   }
 
@@ -92,14 +98,68 @@ export class Effects {
       alpha: { start: 0.35, end: 0 },
       tint: 0xdfe9e4,
     });
-    this.popups = new TextPool(scene, POOLS.scorePopups, { fontFamily: FONT, fontSize: '24px', color: AMBER, stroke: INK, strokeThickness: 5, fontStyle: 'bold' }, 3000);
-    this.bonuses = new TextPool(scene, POOLS.scorePopups, { fontFamily: FONT, fontSize: '15px', color: PERFECT, stroke: INK, strokeThickness: 4, fontStyle: 'bold' }, 2999);
-    this.quips = new TextPool(scene, POOLS.floatingTexts, { fontFamily: FONT, fontSize: '16px', color: '#ffffff', stroke: INK, strokeThickness: 4, fontStyle: 'italic' }, 2998);
-    this.banner = scene.add.text(scene.scale.width / 2, scene.scale.height * 0.22, '', { fontFamily: FONT, fontSize: '40px', color: AMBER, stroke: INK, strokeThickness: 8, fontStyle: 'bold' }).setOrigin(0.5).setDepth(4000).setVisible(false);
-    this.muzzleImage = scene.add.image(0, 0, TEXTURE_KEYS.muzzleFlash).setOrigin(0.5).setDepth(2500).setVisible(false);
+    this.popups = new TextPool(
+      scene,
+      POOLS.scorePopups,
+      {
+        fontFamily: FONT,
+        fontSize: '24px',
+        color: AMBER,
+        stroke: INK,
+        strokeThickness: 5,
+        fontStyle: 'bold',
+      },
+      3000,
+    );
+    this.bonuses = new TextPool(
+      scene,
+      POOLS.scorePopups,
+      {
+        fontFamily: FONT,
+        fontSize: '15px',
+        color: PERFECT,
+        stroke: INK,
+        strokeThickness: 4,
+        fontStyle: 'bold',
+      },
+      2999,
+    );
+    this.quips = new TextPool(
+      scene,
+      POOLS.floatingTexts,
+      {
+        fontFamily: FONT,
+        fontSize: '16px',
+        color: '#ffffff',
+        stroke: INK,
+        strokeThickness: 4,
+        fontStyle: 'italic',
+      },
+      2998,
+    );
+    this.banner = scene.add
+      .text(scene.scale.width / 2, scene.scale.height * 0.22, '', {
+        fontFamily: FONT,
+        fontSize: '40px',
+        color: AMBER,
+        stroke: INK,
+        strokeThickness: 8,
+        fontStyle: 'bold',
+      })
+      .setOrigin(0.5)
+      .setDepth(4000)
+      .setVisible(false);
+    this.muzzleImage = scene.add
+      .image(0, 0, TEXTURE_KEYS.muzzleFlash)
+      .setOrigin(0.5)
+      .setDepth(2500)
+      .setVisible(false);
   }
 
-  private emitter(texture: string, config: Phaser.Types.GameObjects.Particles.ParticleEmitterConfig): Phaser.GameObjects.Particles.ParticleEmitter {
+  private emitter(
+    texture: string,
+    config: Phaser.Types.GameObjects.Particles.ParticleEmitterConfig,
+  ): Phaser.GameObjects.Particles.ParticleEmitter {
     return this.scene.add.particles(0, 0, texture, { ...config, emitting: false }).setDepth(2000);
   }
 
@@ -126,7 +186,10 @@ export class Effects {
   shake(intensity: number = 1): void {
     const settings = getSettings();
     if (settings.screenshake <= 0 || settings.reducedMotion) return;
-    this.scene.cameras.main.shake(90, (ROUND.screenshakePx / 300) * intensity * settings.screenshake);
+    this.scene.cameras.main.shake(
+      90,
+      (ROUND.screenshakePx / 300) * intensity * settings.screenshake,
+    );
   }
 
   flash(): void {
@@ -144,9 +207,19 @@ export class Effects {
   }
 
   muzzle(x: number, y: number): void {
-    this.muzzleImage.setPosition(x, y).setVisible(true).setAlpha(1).setScale(0.8 + Math.random() * 0.5).setRotation(Math.random() * Math.PI * 2);
+    this.muzzleImage
+      .setPosition(x, y)
+      .setVisible(true)
+      .setAlpha(1)
+      .setScale(0.8 + Math.random() * 0.5)
+      .setRotation(Math.random() * Math.PI * 2);
     this.scene.tweens.killTweensOf(this.muzzleImage);
-    this.scene.tweens.add({ targets: this.muzzleImage, alpha: 0, duration: 70, onComplete: () => this.muzzleImage.setVisible(false) });
+    this.scene.tweens.add({
+      targets: this.muzzleImage,
+      alpha: 0,
+      duration: 70,
+      onComplete: () => this.muzzleImage.setVisible(false),
+    });
     if (this.density > 0) this.smoke.explode(Math.max(1, Math.round(2 * this.density)), x, y - 8);
   }
 
@@ -167,14 +240,34 @@ export class Effects {
       g.lineTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1);
       g.strokePath();
     }
-    this.scene.tweens.add({ targets: g, alpha: 0, duration: perfect ? 220 : 150, onComplete: () => g.destroy() });
+    this.scene.tweens.add({
+      targets: g,
+      alpha: 0,
+      duration: perfect ? 220 : 150,
+      onComplete: () => g.destroy(),
+    });
   }
 
   scorePopup(x: number, y: number, text: string, perfect: boolean): void {
     const item = this.popups.acquire();
-    item.setText(text).setPosition(x, y).setColor(perfect ? PERFECT : AMBER).setFontSize(perfect ? '30px' : '24px').setAlpha(1).setScale(perfect ? 1.4 : 1.15).setVisible(true);
+    item
+      .setText(text)
+      .setPosition(x, y)
+      .setColor(perfect ? PERFECT : AMBER)
+      .setFontSize(perfect ? '30px' : '24px')
+      .setAlpha(1)
+      .setScale(perfect ? 1.4 : 1.15)
+      .setVisible(true);
     this.scene.tweens.killTweensOf(item);
-    this.scene.tweens.add({ targets: item, y: y - 46, alpha: 0, scale: 1, duration: 750, ease: 'Quad.Out', onComplete: () => this.popups.release(item) });
+    this.scene.tweens.add({
+      targets: item,
+      y: y - 46,
+      alpha: 0,
+      scale: 1,
+      duration: 750,
+      ease: 'Quad.Out',
+      onComplete: () => this.popups.release(item),
+    });
   }
 
   floatingText(x: number, y: number, text: string): void {
@@ -182,15 +275,35 @@ export class Effects {
     const item = this.quips.acquire();
     item.setText(text).setPosition(x, y).setAlpha(1).setScale(0.9).setVisible(true);
     this.scene.tweens.killTweensOf(item);
-    this.scene.tweens.add({ targets: item, y: y - 28, alpha: 0, scale: 1, duration: 900, ease: 'Quad.Out', onComplete: () => this.quips.release(item) });
+    this.scene.tweens.add({
+      targets: item,
+      y: y - 28,
+      alpha: 0,
+      scale: 1,
+      duration: 900,
+      ease: 'Quad.Out',
+      onComplete: () => this.quips.release(item),
+    });
   }
 
   bonusText(x: number, y: number, text: string): void {
     if (!text) return;
     const item = this.bonuses.acquire();
-    item.setText(text).setPosition(x + 36, y + 8).setAlpha(1).setScale(1).setVisible(true);
+    item
+      .setText(text)
+      .setPosition(x + 36, y + 8)
+      .setAlpha(1)
+      .setScale(1)
+      .setVisible(true);
     this.scene.tweens.killTweensOf(item);
-    this.scene.tweens.add({ targets: item, x: x + 60, alpha: 0, duration: 850, ease: 'Quad.Out', onComplete: () => this.bonuses.release(item) });
+    this.scene.tweens.add({
+      targets: item,
+      x: x + 60,
+      alpha: 0,
+      duration: 850,
+      ease: 'Quad.Out',
+      onComplete: () => this.bonuses.release(item),
+    });
   }
 
   bannerText(text: string): void {
@@ -203,7 +316,13 @@ export class Effects {
       duration: 200,
       ease: 'Back.Out',
       onComplete: () => {
-        this.scene.tweens.add({ targets: this.banner, alpha: 0, delay: 650, duration: 350, onComplete: () => this.banner.setVisible(false) });
+        this.scene.tweens.add({
+          targets: this.banner,
+          alpha: 0,
+          delay: 650,
+          duration: 350,
+          onComplete: () => this.banner.setVisible(false),
+        });
       },
     });
   }
@@ -213,7 +332,12 @@ export class Effects {
   }
 
   get aliveParticles(): number {
-    return this.feathers.getAliveParticleCount() + this.dots.getAliveParticleCount() + this.stars.getAliveParticleCount() + this.smoke.getAliveParticleCount();
+    return (
+      this.feathers.getAliveParticleCount() +
+      this.dots.getAliveParticleCount() +
+      this.stars.getAliveParticleCount() +
+      this.smoke.getAliveParticleCount()
+    );
   }
 
   destroy(): void {

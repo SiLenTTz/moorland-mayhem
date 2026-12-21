@@ -1,4 +1,5 @@
-export type FlightKind = 'line' | 'sine' | 'bezier' | 'spiral' | 'dive' | 'zigzag' | 'hover' | 'flee';
+export type FlightKind =
+  'line' | 'sine' | 'bezier' | 'spiral' | 'dive' | 'zigzag' | 'hover' | 'flee';
 
 export interface Point {
   readonly x: number;
@@ -88,7 +89,10 @@ function cubicBezier(p0: Point, p1: Point, p2: Point, p3: Point, t: number): Poi
   const b = 3 * u * u * t;
   const c = 3 * u * t * t;
   const d = t * t * t;
-  return { x: a * p0.x + b * p1.x + c * p2.x + d * p3.x, y: a * p0.y + b * p1.y + c * p2.y + d * p3.y };
+  return {
+    x: a * p0.x + b * p1.x + c * p2.x + d * p3.x,
+    y: a * p0.y + b * p1.y + c * p2.y + d * p3.y,
+  };
 }
 
 /** Default control points for a cubic bezier: a gentle S-curve perpendicular to the main direction. */
@@ -97,8 +101,14 @@ export function defaultControls(o: FlightOptions): { control1: Point; control2: 
   const perp = perpendicular(dir);
   const amp = o.amplitude ?? 80;
   return {
-    control1: { x: lerp(o.from.x, o.to.x, 0.33) + perp.x * amp, y: lerp(o.from.y, o.to.y, 0.33) + perp.y * amp },
-    control2: { x: lerp(o.from.x, o.to.x, 0.66) - perp.x * amp, y: lerp(o.from.y, o.to.y, 0.66) - perp.y * amp },
+    control1: {
+      x: lerp(o.from.x, o.to.x, 0.33) + perp.x * amp,
+      y: lerp(o.from.y, o.to.y, 0.33) + perp.y * amp,
+    },
+    control2: {
+      x: lerp(o.from.x, o.to.x, 0.66) - perp.x * amp,
+      y: lerp(o.from.y, o.to.y, 0.66) - perp.y * amp,
+    },
   };
 }
 
@@ -163,7 +173,10 @@ function buildPosition(o: FlightOptions, from: Point, to: Point): PositionFn {
     case 'flee': {
       const away = unit(o.fleeFrom ?? { x: to.x, y: to.y }, from);
       const d = amp > 0 ? amp : distance(from, to);
-      return (t) => ({ x: from.x + away.x * d * Math.pow(t, 1.4), y: from.y + away.y * d * Math.pow(t, 1.4) });
+      return (t) => ({
+        x: from.x + away.x * d * Math.pow(t, 1.4),
+        y: from.y + away.y * d * Math.pow(t, 1.4),
+      });
     }
     default:
       return (t) => lerpPoint(from, to, t);

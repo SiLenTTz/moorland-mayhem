@@ -46,7 +46,10 @@ export class SpawnDirector {
   }
 
   maxActive(progress: number, difficulty: number): number {
-    return Math.max(1, Math.round(maxActiveTargets(difficultyForPhase(progress)) * (0.85 + 0.15 * difficulty)));
+    return Math.max(
+      1,
+      Math.round(maxActiveTargets(difficultyForPhase(progress)) * (0.85 + 0.15 * difficulty)),
+    );
   }
 
   /** Full cadence (used when the scene delegates spawning entirely). */
@@ -75,24 +78,38 @@ export class SpawnDirector {
     }
     this.windActive = true;
     this.windTimerMs = WIND_DURATION_MS;
-    this.windVector = { x: (this.rng.chance(0.5) ? 1 : -1) * this.rng.range(60, 140), y: this.rng.range(-20, 20) };
+    this.windVector = {
+      x: (this.rng.chance(0.5) ? 1 : -1) * this.rng.range(60, 140),
+      y: this.rng.range(-20, 20),
+    };
   }
 
   /** Picks a type and spawns it (plus formation / flock siblings). */
   trySpawn(progress: number, difficulty: number, active: number): void {
     if (active >= this.maxActive(progress, difficulty)) return;
-    const typeId = pickTargetType(this.rng, progress, this.host.counts(), { windActive: this.windActive });
+    const typeId = pickTargetType(this.rng, progress, this.host.counts(), {
+      windActive: this.windActive,
+    });
     if (!typeId) return;
     const type = TARGET_TYPES[typeId];
     const size = formationSize(type, this.rng);
     const offset = formationOffset(this.rng, 72);
     for (let i = 0; i < size; i++) {
-      const plan = buildSpawnPlan(typeId, this.rng, this.host.bounds(), progress, this.host.counts());
+      const plan = buildSpawnPlan(
+        typeId,
+        this.rng,
+        this.host.bounds(),
+        progress,
+        this.host.counts(),
+      );
       if (!plan) break;
       this.host.spawn({
         ...plan,
         speed: clampSpeed(type, plan.speed * speedScale(difficulty)),
-        flight: i === 0 ? plan.flight : { ...plan.flight, formationOffset: { x: offset.x * i, y: offset.y * i } },
+        flight:
+          i === 0
+            ? plan.flight
+            : { ...plan.flight, formationOffset: { x: offset.x * i, y: offset.y * i } },
       });
     }
   }

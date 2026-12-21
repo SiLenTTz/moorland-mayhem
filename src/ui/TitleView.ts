@@ -27,7 +27,12 @@ export class TitleView extends View {
     });
 
     const best =
-      this.options.bestScore !== undefined && this.options.bestScore > 0 ? el('p', { class: 'title-best', text: `${t('title.best')}: ${this.options.bestScore} · ${this.options.bestRank ?? ''}` }) : null;
+      this.options.bestScore !== undefined && this.options.bestScore > 0
+        ? el('p', {
+            class: 'title-best',
+            text: `${t('title.best')}: ${this.options.bestScore} · ${this.options.bestRank ?? ''}`,
+          })
+        : null;
 
     const guideText = el('p', { class: 'guide-text', text: t('title.instructions.text') });
     const guidePanel = el('div', { class: 'panel guide-panel' }, [
@@ -52,7 +57,8 @@ export class TitleView extends View {
 
     this.root.append(el('div', { class: 'feathers' }, feathers), card, this.guide);
     this.root.addEventListener('pointerdown', (event) => {
-      if (!this.guide.hasAttribute('hidden') && event.target === this.guide) this.toggleGuide(false);
+      if (!this.guide.hasAttribute('hidden') && event.target === this.guide)
+        this.toggleGuide(false);
     });
   }
 

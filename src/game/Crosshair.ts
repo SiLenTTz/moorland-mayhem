@@ -22,7 +22,9 @@ export class Crosshair {
   private visible = true;
 
   constructor(private readonly scene: Phaser.Scene) {
-    this.image = scene.add.image(scene.scale.width / 2, scene.scale.height / 2, TEXTURE_KEYS.crosshair).setDepth(6000);
+    this.image = scene.add
+      .image(scene.scale.width / 2, scene.scale.height / 2, TEXTURE_KEYS.crosshair)
+      .setDepth(6000);
     this.arc = scene.add.graphics().setDepth(5999);
     scene.input.setDefaultCursor('none');
     this.applySettings();
@@ -74,7 +76,14 @@ export class Crosshair {
     this.arc.strokePath();
     this.arc.lineStyle(2, this.color, 0.25);
     this.arc.beginPath();
-    this.arc.arc(x, y, this.radius + 6, start + Math.PI * 2 * this.reloadProgress, start + Math.PI * 2, false);
+    this.arc.arc(
+      x,
+      y,
+      this.radius + 6,
+      start + Math.PI * 2 * this.reloadProgress,
+      start + Math.PI * 2,
+      false,
+    );
     this.arc.strokePath();
   }
 

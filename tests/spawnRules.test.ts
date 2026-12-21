@@ -2,7 +2,19 @@ import { describe, expect, it } from 'vitest';
 import { DIFFICULTY, ROUND } from '../src/config/balancing';
 import { TARGET_TYPE_IDS, TARGET_TYPES } from '../src/config/targets';
 import { Rng } from '../src/core/rng';
-import { EDGE_WEIGHTS, EDGES, buildSpawnPlan, chooseEdge, difficultyForPhase, formationOffset, maxActiveTargets, pickTargetType, spawnIntervalMs, totalActive, type Bounds } from '../src/game/logic/spawnRules';
+import {
+  EDGE_WEIGHTS,
+  EDGES,
+  buildSpawnPlan,
+  chooseEdge,
+  difficultyForPhase,
+  formationOffset,
+  maxActiveTargets,
+  pickTargetType,
+  spawnIntervalMs,
+  totalActive,
+  type Bounds,
+} from '../src/game/logic/spawnRules';
 
 const bounds: Bounds = { width: 1280, height: 720, margin: 70 };
 
@@ -57,8 +69,12 @@ describe('spawnRules', () => {
     const rng = new Rng(11);
     const type = TARGET_TYPES.schnellfeder;
     expect(buildSpawnPlan('schnellfeder', rng, bounds, 0, {})).toBeNull();
-    expect(buildSpawnPlan('schnellfeder', rng, bounds, 1, { schnellfeder: type.maxPerType })).toBeNull();
-    expect(buildSpawnPlan('moorflatterer', rng, bounds, 1, { moorflatterer: ROUND.maxActiveTargets })).toBeNull();
+    expect(
+      buildSpawnPlan('schnellfeder', rng, bounds, 1, { schnellfeder: type.maxPerType }),
+    ).toBeNull();
+    expect(
+      buildSpawnPlan('moorflatterer', rng, bounds, 1, { moorflatterer: ROUND.maxActiveTargets }),
+    ).toBeNull();
   });
 
   it('buildSpawnPlan produces plans that start on an edge outside the visible bounds', () => {

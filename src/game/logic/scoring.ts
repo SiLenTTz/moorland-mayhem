@@ -69,7 +69,8 @@ export function computeHit(input: HitInput): ScoreBreakdown {
 
   const multiplier = input.comboMultiplier ?? comboMultiplierFor(input.comboCount);
   const comboBonus = Math.round(base * Math.max(0, multiplier - 1) * f.comboWeight);
-  const streak = Math.min(Math.max(0, Math.floor(input.perfectStreak)), f.streakMax) * f.streakBonus;
+  const streak =
+    Math.min(Math.max(0, Math.floor(input.perfectStreak)), f.streakMax) * f.streakBonus;
   const multikill = Math.max(0, Math.floor(input.multikill) - 1) * f.multikillBonus;
   const swarm = input.swarm ? f.swarmBonus : 0;
   const longshot = input.longshot ? f.longshotBonus : 0;
@@ -77,7 +78,18 @@ export function computeHit(input: HitInput): ScoreBreakdown {
   const eventMult = Math.max(0, input.eventMult ?? 1);
 
   const subtotal =
-    base + speed + depthBonus + sizeBonus + precisionBonus + perfectBonus + comboBonus + streak + multikill + swarm + longshot + trickshot;
+    base +
+    speed +
+    depthBonus +
+    sizeBonus +
+    precisionBonus +
+    perfectBonus +
+    comboBonus +
+    streak +
+    multikill +
+    swarm +
+    longshot +
+    trickshot;
 
   return {
     base,
@@ -98,7 +110,6 @@ export function computeHit(input: HitInput): ScoreBreakdown {
     isPerfect: perfect,
   };
 }
-
 
 /* ----------------------------- Phase 2a additions ----------------------------- */
 
@@ -126,7 +137,13 @@ export function computeHitTyped(input: HitInput, basePoints = DEFAULT_BASE_POINT
 
 /** ≥ 200 points or any bonus component → show the breakdown popup. */
 export function isSignificantHit(b: ScoreBreakdown): boolean {
-  return b.total >= SIGNIFICANT_HIT_POINTS || Number(b.multikill) > 0 || Number(b.swarm) > 0 || Number(b.longshot) > 0 || Number(b.trickshot) > 0;
+  return (
+    b.total >= SIGNIFICANT_HIT_POINTS ||
+    Number(b.multikill) > 0 ||
+    Number(b.swarm) > 0 ||
+    Number(b.longshot) > 0 ||
+    Number(b.trickshot) > 0
+  );
 }
 
 /** Compact one-line breakdown, e.g. `base 120 spd 24 depth 36 combo 58`. */

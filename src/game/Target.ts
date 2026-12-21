@@ -1,7 +1,20 @@
 import type * as Phaser from 'phaser';
-import { BIRD_FRAME_COUNT, TARGET_REFERENCE_SIZE, TARGET_TYPES, armorTextureKey, birdTextureKey, type TargetTypeConfig, type TargetTypeId } from '../config/targets';
+import {
+  BIRD_FRAME_COUNT,
+  TARGET_REFERENCE_SIZE,
+  TARGET_TYPES,
+  armorTextureKey,
+  birdTextureKey,
+  type TargetTypeConfig,
+  type TargetTypeId,
+} from '../config/targets';
 import type { SpawnPlan } from './logic/spawnRules';
-import { buildFlightPath, type FlightKind, type FlightPath, type FlightSample } from './logic/trajectories';
+import {
+  buildFlightPath,
+  type FlightKind,
+  type FlightPath,
+  type FlightSample,
+} from './logic/trajectories';
 
 export type TargetState = 'flying' | 'falling' | 'gone';
 
@@ -146,7 +159,7 @@ export class Target {
     return { hit: true, precision: radius > 0 ? 1 - distance / radius : 1 };
   }
 
-/** Turns the bird into a tumbling, spinning crash. */
+  /** Turns the bird into a tumbling, spinning crash. */
   hit(): HitOutcome {
     if (this._state !== 'flying') return { counted: false, armorStage: this.armorHp };
     if (this.armorHp > 0) {
@@ -187,13 +200,18 @@ export class Target {
   }
 
   private frameKey(frame: number): string {
-    return this.type ? birdTextureKey(this.type.id, frame, this.armorHp > 0 ? `a${this.armorHp}` : '') : this.body.texture.key;
+    return this.type
+      ? birdTextureKey(this.type.id, frame, this.armorHp > 0 ? `a${this.armorHp}` : '')
+      : this.body.texture.key;
   }
 
   private applyBehaviour(): void {
     const type = this.type;
     if (!type) return;
-    const frame = Math.min(BIRD_FRAME_COUNT - 1, Math.max(0, Math.floor(this.wingClock / (Math.PI / 2)) % BIRD_FRAME_COUNT));
+    const frame = Math.min(
+      BIRD_FRAME_COUNT - 1,
+      Math.max(0, Math.floor(this.wingClock / (Math.PI / 2)) % BIRD_FRAME_COUNT),
+    );
     if (frame !== this.lastFrame) {
       this.lastFrame = frame;
       this.body.setTexture(this.frameKey(frame));
@@ -204,7 +222,6 @@ export class Target {
     }
     if (type.flags.fogVeil) this.view.setAlpha(0.575 + 0.425 * Math.sin(this.alphaPhase));
   }
-  
 
   update(dtMs: number): void {
     if (this._state === 'gone') return;
@@ -248,4 +265,3 @@ export class Target {
     this.view.destroy(true);
   }
 }
-

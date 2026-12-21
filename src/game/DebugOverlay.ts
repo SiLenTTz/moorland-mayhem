@@ -10,9 +10,18 @@ export class DebugOverlay {
   private visible = false;
   private accumulatorMs = 0;
 
-  constructor(scene: Phaser.Scene, private readonly getInfo: () => string) {
+  constructor(
+    scene: Phaser.Scene,
+    private readonly getInfo: () => string,
+  ) {
     this.text = scene.add
-      .text(8, 8, '', { fontFamily: 'monospace', fontSize: '12px', color: '#dfe9e4', backgroundColor: '#1b3324cc', padding: { x: 6, y: 4 } })
+      .text(8, 8, '', {
+        fontFamily: 'monospace',
+        fontSize: '12px',
+        color: '#dfe9e4',
+        backgroundColor: '#1b3324cc',
+        padding: { x: 6, y: 4 },
+      })
       .setOrigin(0, 0)
       .setDepth(9000)
       .setVisible(false);

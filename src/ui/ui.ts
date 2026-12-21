@@ -12,13 +12,18 @@ export interface ElAttrs {
 export type ElChild = Node | string | null | undefined | false;
 
 /** Minimal DOM helper: el('button', { class: 'btn', text: 'Start', on: { click: fn } }, [child]). */
-export function el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs?: ElAttrs, children?: ElChild[]): HTMLElementTagNameMap[K] {
+export function el<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  attrs?: ElAttrs,
+  children?: ElChild[],
+): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
   if (attrs?.class) node.className = attrs.class;
   if (attrs?.id) node.id = attrs.id;
   if (attrs?.text !== undefined) node.textContent = attrs.text;
   for (const [key, value] of Object.entries(attrs?.attrs ?? {})) node.setAttribute(key, value);
-  for (const [event, handler] of Object.entries(attrs?.on ?? {})) node.addEventListener(event, handler);
+  for (const [event, handler] of Object.entries(attrs?.on ?? {}))
+    node.addEventListener(event, handler);
   for (const child of children ?? []) {
     if (child === null || child === undefined || child === false) continue;
     node.append(child);

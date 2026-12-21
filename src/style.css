@@ -209,7 +209,12 @@ body {
 /* ------------------------------------------------------------------ title */
 
 .title-view {
-  background: radial-gradient(ellipse at 50% 110%, rgba(20, 38, 26, 0.85), rgba(20, 38, 26, 0.25) 55%, transparent 75%);
+  background: radial-gradient(
+    ellipse at 50% 110%,
+    rgba(20, 38, 26, 0.85),
+    rgba(20, 38, 26, 0.25) 55%,
+    transparent 75%
+  );
   overflow: hidden;
 }
 
@@ -496,7 +501,12 @@ body {
   width: 12px;
   height: 28px;
   border-radius: 6px 6px 3px 3px;
-  background: linear-gradient(180deg, var(--amber-light) 0 40%, var(--amber-dark) 40% 60%, var(--danger) 60%);
+  background: linear-gradient(
+    180deg,
+    var(--amber-light) 0 40%,
+    var(--amber-dark) 40% 60%,
+    var(--danger) 60%
+  );
   border: 2px solid var(--ink);
   transition:
     opacity 0.15s ease,
@@ -604,7 +614,12 @@ body {
   height: 108px;
   border-radius: 50%;
   border: 4px solid var(--amber);
-  background: radial-gradient(circle at 30% 30%, var(--amber-light), var(--amber) 60%, var(--amber-dark));
+  background: radial-gradient(
+    circle at 30% 30%,
+    var(--amber-light),
+    var(--amber) 60%,
+    var(--amber-dark)
+  );
   color: var(--ink);
   box-shadow:
     0 6px 0 var(--amber-dark),

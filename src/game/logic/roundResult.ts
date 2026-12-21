@@ -99,7 +99,8 @@ export function applyRoundToSave(save: SaveData, results: RoundResults): SaveDat
     ...save.highscores,
     [results.mode]: {
       ...modeTable,
-      [results.map]: current !== null && current.score >= results.score ? current : toHighscoreEntry(results),
+      [results.map]:
+        current !== null && current.score >= results.score ? current : toHighscoreEntry(results),
     },
   };
   return { ...save, stats: nextStats, highscores };

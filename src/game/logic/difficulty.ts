@@ -57,12 +57,17 @@ export function endPhaseBonus(remainingMs: number, totalMs: number): number {
 export function targetDifficulty(i: DifficultyInputs, totalMs: number): number {
   const accuracy = clamp01(i.accuracy);
   const reaction =
-    i.avgReactionMs > 0 ? clamp01((REACTION_REFERENCE_MS - i.avgReactionMs) / REACTION_REFERENCE_MS) * 0.4 - 0.2 : 0;
+    i.avgReactionMs > 0
+      ? clamp01((REACTION_REFERENCE_MS - i.avgReactionMs) / REACTION_REFERENCE_MS) * 0.4 - 0.2
+      : 0;
   const combo = clamp01(i.combo / 20) * 0.2;
   const misses = clamp01(i.misses / 5) * -0.15;
   const score = clamp01(i.score / SCORE_REFERENCE) * 0.1;
   const end = endPhaseBonus(i.remainingMs, totalMs);
-  return clampDifficulty(1 + (accuracy - NEUTRAL_ACCURACY) * 0.6 + reaction + combo + misses + score, end > 0);
+  return clampDifficulty(
+    1 + (accuracy - NEUTRAL_ACCURACY) * 0.6 + reaction + combo + misses + score,
+    end > 0,
+  );
 }
 
 /** One step (0.05) towards the target; returns the quantised new factor. */

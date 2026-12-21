@@ -20,7 +20,11 @@ export class WeaponView {
 
   constructor(private readonly scene: Phaser.Scene) {
     this.gun = scene.add.graphics().setDepth(5000);
-    this.flash = scene.add.image(0, 0, TEXTURE_KEYS.muzzleFlash).setOrigin(0.5, 0.5).setDepth(5001).setVisible(false);
+    this.flash = scene.add
+      .image(0, 0, TEXTURE_KEYS.muzzleFlash)
+      .setOrigin(0.5, 0.5)
+      .setDepth(5001)
+      .setVisible(false);
     this.draw();
     this.resize(scene.scale.width, scene.scale.height);
   }
@@ -98,11 +102,28 @@ export class WeaponView {
   fire(): void {
     if (this.recoilTween) this.recoilTween.stop();
     this.gun.setY(this.baseY + 10).setRotation(this.baseRotation + 0.03);
-    this.recoilTween = this.scene.tweens.add({ targets: this.gun, y: this.baseY + 26, rotation: this.baseRotation + 0.09, duration: 60, yoyo: true, ease: 'Quad.Out' });
+    this.recoilTween = this.scene.tweens.add({
+      targets: this.gun,
+      y: this.baseY + 26,
+      rotation: this.baseRotation + 0.09,
+      duration: 60,
+      yoyo: true,
+      ease: 'Quad.Out',
+    });
     const tip = this.muzzleTip();
-    this.flash.setPosition(tip.x, tip.y).setVisible(true).setAlpha(1).setScale(1 + Math.random() * 0.5).setRotation(Math.random() * Math.PI * 2);
+    this.flash
+      .setPosition(tip.x, tip.y)
+      .setVisible(true)
+      .setAlpha(1)
+      .setScale(1 + Math.random() * 0.5)
+      .setRotation(Math.random() * Math.PI * 2);
     this.scene.tweens.killTweensOf(this.flash);
-    this.scene.tweens.add({ targets: this.flash, alpha: 0, duration: 80, onComplete: () => this.flash.setVisible(false) });
+    this.scene.tweens.add({
+      targets: this.flash,
+      alpha: 0,
+      duration: 80,
+      onComplete: () => this.flash.setVisible(false),
+    });
   }
 
   /** Reload: the gun dips down and tilts while the progress bar fills. */
@@ -110,7 +131,8 @@ export class WeaponView {
     if (!reloading) {
       if (this.wasDipping) {
         this.wasDipping = false;
-        if (!this.recoilTween || !this.recoilTween.isPlaying()) this.gun.setY(this.baseY).setRotation(this.baseRotation);
+        if (!this.recoilTween || !this.recoilTween.isPlaying())
+          this.gun.setY(this.baseY).setRotation(this.baseRotation);
       }
       return;
     }

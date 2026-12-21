@@ -28,7 +28,10 @@ export class HudView extends View {
   }
 
   protected build(): void {
-    const ammoIcons = el('div', { class: 'hud__bullets', attrs: { 'aria-label': t('hud.reload') } });
+    const ammoIcons = el('div', {
+      class: 'hud__bullets',
+      attrs: { 'aria-label': t('hud.reload') },
+    });
     for (let i = 0; i < 6; i += 1) {
       const bullet = el('span', { class: 'bullet' });
       this.bullets.push(bullet);
@@ -36,15 +39,24 @@ export class HudView extends View {
     }
 
     this.comboBox.append(
-      el('div', { class: 'hud__label' }, [t('hud.combo'), el('span', { class: 'hud__mult', text: '' })]),
+      el('div', { class: 'hud__label' }, [
+        t('hud.combo'),
+        el('span', { class: 'hud__mult', text: '' }),
+      ]),
       el('div', { class: 'hud__big' }, [this.comboValue]),
       el('div', { class: 'hud__bar' }, [this.comboBar]),
     );
     const multLabel = this.comboBox.querySelector('.hud__mult');
 
     this.root.append(
-      el('div', { class: 'hud__box hud__box--score' }, [el('div', { class: 'hud__label', text: t('hud.score') }), el('div', { class: 'hud__big' }, [this.scoreValue])]),
-      el('div', { class: 'hud__box hud__box--time' }, [el('div', { class: 'hud__label', text: t('hud.time') }), el('div', { class: 'hud__big' }, [this.timeValue])]),
+      el('div', { class: 'hud__box hud__box--score' }, [
+        el('div', { class: 'hud__label', text: t('hud.score') }),
+        el('div', { class: 'hud__big' }, [this.scoreValue]),
+      ]),
+      el('div', { class: 'hud__box hud__box--time' }, [
+        el('div', { class: 'hud__label', text: t('hud.time') }),
+        el('div', { class: 'hud__big' }, [this.timeValue]),
+      ]),
       this.comboBox,
       el('div', { class: 'hud__ammo' }, [ammoIcons, this.reloadHint, this.finalHint]),
     );
@@ -66,7 +78,8 @@ export class HudView extends View {
         this.comboBar.style.width = `${Math.round(state.fraction * 100)}%`;
         this.comboBox.classList.toggle('is-idle', state.count === 0);
         this.comboBox.classList.toggle('is-decay', state.phase === 'decay');
-        if (multLabel) multLabel.textContent = state.perfectStreak >= 3 ? ` ★${state.perfectStreak}` : '';
+        if (multLabel)
+          multLabel.textContent = state.perfectStreak >= 3 ? ` ★${state.perfectStreak}` : '';
       }),
     );
     this.sub(
@@ -75,14 +88,20 @@ export class HudView extends View {
           const bullet = this.bullets[i];
           if (bullet) bullet.classList.toggle('is-empty', i >= ammo);
         }
-        this.reloadHint.textContent = reloading ? t('hud.reloading') : ammo === 0 ? t('hud.reload') : '';
+        this.reloadHint.textContent = reloading
+          ? t('hud.reloading')
+          : ammo === 0
+            ? t('hud.reload')
+            : '';
         this.reloadHint.classList.toggle('is-visible', reloading || ammo === 0);
       }),
     );
     this.sub(
       appEvents.on('game:time', ({ remainingMs }) => {
         this.finalHint.classList.toggle('is-visible', remainingMs <= 15_000);
-        this.root.querySelector('.hud__box--time')?.classList.toggle('is-low', remainingMs <= 10_000);
+        this.root
+          .querySelector('.hud__box--time')
+          ?.classList.toggle('is-low', remainingMs <= 10_000);
       }),
     );
     this.sub(

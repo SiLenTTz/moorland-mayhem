@@ -1,5 +1,11 @@
 import { DIFFICULTY, ROUND } from '../../config/balancing';
-import { TARGET_TYPES, TARGET_TYPE_LIST, type TargetTypeId, phaseIndex, type TargetTypeConfig} from '../../config/targets';
+import {
+  TARGET_TYPES,
+  TARGET_TYPE_LIST,
+  type TargetTypeId,
+  phaseIndex,
+  type TargetTypeConfig,
+} from '../../config/targets';
 import type { Rng } from '../../core/rng';
 import { clamp01 } from './trajectories';
 import type { FlightKind, FlightOptions, Point } from './trajectories';
@@ -14,7 +20,12 @@ export interface Bounds {
   readonly margin: number;
 }
 
-export const EDGE_WEIGHTS: Readonly<Record<Edge, number>> = { top: 2, right: 1, bottom: 0.5, left: 1 };
+export const EDGE_WEIGHTS: Readonly<Record<Edge, number>> = {
+  top: 2,
+  right: 1,
+  bottom: 0.5,
+  left: 1,
+};
 
 export interface SpawnPlan {
   readonly typeId: TargetTypeId;
@@ -60,7 +71,11 @@ export function totalActive(activeCount: Readonly<Partial<Record<TargetTypeId, n
   return TARGET_TYPE_LIST.reduce((sum, type) => sum + (activeCount[type.id] ?? 0), 0);
 }
 
-function typeAllowed(typeId: TargetTypeId, phase: number, activeCount: Readonly<Partial<Record<TargetTypeId, number>>>): boolean {
+function typeAllowed(
+  typeId: TargetTypeId,
+  phase: number,
+  activeCount: Readonly<Partial<Record<TargetTypeId, number>>>,
+): boolean {
   const type = TARGET_TYPES[typeId];
   if (phase < type.minPhase) return false;
   if ((activeCount[typeId] ?? 0) >= type.maxPerType) return false;
@@ -98,6 +113,7 @@ export function pickTargetType(
   activeCount: Readonly<Partial<Record<TargetTypeId, number>>>,
   ctx: SpawnContext = {},
 ): TargetTypeId | null {
+  if (totalActive(activeCount) >= maxActiveTargets(difficultyForPhase(progress))) return null;
   const candidates = TARGET_TYPE_LIST.filter((t) => isTypeAvailable(t, progress, activeCount, ctx));
   if (candidates.length === 0) return null;
   const total = candidates.reduce((sum, t) => sum + typeWeight(t, progress), 0);
@@ -117,7 +133,6 @@ export function formationSize(type: TargetTypeConfig, rng: Rng): number {
   return 1;
 }
 
-
 function edgePoint(edge: Edge, rng: Rng, b: Bounds): Point {
   const { width: w, height: h, margin: m } = b;
   switch (edge) {
@@ -134,7 +149,12 @@ function edgePoint(edge: Edge, rng: Rng, b: Bounds): Point {
   }
 }
 
-const OPPOSITE: Readonly<Record<Edge, Edge>> = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' };
+const OPPOSITE: Readonly<Record<Edge, Edge>> = {
+  top: 'bottom',
+  bottom: 'top',
+  left: 'right',
+  right: 'left',
+};
 
 function exitEdgeFor(edge: Edge, rng: Rng): Edge {
   const others = EDGES.filter((e) => e !== edge);
@@ -172,7 +192,8 @@ export function buildSpawnPlan(
   const depthStart = rng.range(type.depthMin, type.depthMax);
   const depthEnd = Math.max(0, Math.min(1, depthStart + rng.range(-0.25, 0.25)));
   const depthMid = (depthStart + depthEnd) / 2;
-  const speed = type.speed * (1 + rng.range(-type.speedVariance, type.speedVariance)) * (0.6 + 0.4 * depthMid);
+  const speed =
+    type.speed * (1 + rng.range(-type.speedVariance, type.speedVariance)) * (0.6 + 0.4 * depthMid);
 
   const kind = pickKind(typeId, rng, edge);
   const exitEdge = exitEdgeFor(edge, rng);
@@ -182,7 +203,10 @@ export function buildSpawnPlan(
   if (kind === 'hover') {
     exit = { x: rng.range(w * 0.2, w * 0.8), y: rng.range(h * 0.15, h * 0.6) };
   } else if (kind === 'flee') {
-    exit = { x: position.x + (position.x < center.x ? -w * 0.4 : w * 0.4), y: position.y - h * 0.2 };
+    exit = {
+      x: position.x + (position.x < center.x ? -w * 0.4 : w * 0.4),
+      y: position.y - h * 0.2,
+    };
   } else {
     exit = edgePoint(exitEdge, rng, bounds);
   }

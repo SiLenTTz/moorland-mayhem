@@ -11,7 +11,10 @@ export interface RankProgress {
 /** Highest rank (default balancing thresholds D…SSS) whose threshold is <= score. */
 export function rankFor(score: number): Rank;
 /** Same with custom thresholds; works for any string rank set regardless of key order. */
-export function rankFor<T extends string>(score: number, thresholds: Readonly<Record<T, number>>): T;
+export function rankFor<T extends string>(
+  score: number,
+  thresholds: Readonly<Record<T, number>>,
+): T;
 export function rankFor(score: number, thresholds?: Readonly<Record<string, number>>): string {
   const safe = Math.max(0, Math.floor(score));
   if (thresholds === undefined) {
@@ -31,7 +34,10 @@ export function rankFor(score: number, thresholds?: Readonly<Record<string, numb
 }
 
 /** Rank plus information about the next threshold (used by the results screen). */
-export function rankProgress(score: number, thresholds: Readonly<Record<Rank, number>> = RANK_THRESHOLDS): RankProgress {
+export function rankProgress(
+  score: number,
+  thresholds: Readonly<Record<Rank, number>> = RANK_THRESHOLDS,
+): RankProgress {
   const rank = rankFor(score);
   const index = RANK_ORDER.indexOf(rank);
   const next = RANK_ORDER[index + 1] ?? null;
@@ -40,7 +46,10 @@ export function rankProgress(score: number, thresholds: Readonly<Record<Rank, nu
   const progress =
     nextThreshold === null || next === null
       ? 1
-      : Math.max(0, Math.min(1, (score - currentThreshold) / Math.max(1, nextThreshold - currentThreshold)));
+      : Math.max(
+          0,
+          Math.min(1, (score - currentThreshold) / Math.max(1, nextThreshold - currentThreshold)),
+        );
   return { rank, next, nextThreshold, progress };
 }
 

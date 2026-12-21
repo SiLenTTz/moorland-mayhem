@@ -113,7 +113,9 @@ function showTitle(): void {
     hud = null;
   }
   const best = loadSave().highscores[ROUND_MODE]?.[DEFAULT_MAP_ID] ?? null;
-  void showOverlay(new TitleView({ onStart: startRound, bestScore: best?.score, bestRank: best?.rank }));
+  void showOverlay(
+    new TitleView({ onStart: startRound, bestScore: best?.score, bestRank: best?.rank }),
+  );
 }
 
 appEvents.on('game:booted', () => showTitle());

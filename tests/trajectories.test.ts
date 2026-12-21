@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../src/core/rng';
-import { buildFlightPath, defaultControls, depthScale, type FlightKind, type FlightOptions } from '../src/game/logic/trajectories';
+import {
+  buildFlightPath,
+  defaultControls,
+  depthScale,
+  type FlightKind,
+  type FlightOptions,
+} from '../src/game/logic/trajectories';
 
 const base: FlightOptions = {
   kind: 'line',
@@ -52,13 +58,20 @@ describe('FlightPath', () => {
   });
 
   it('cubic bezier passes through both end points and respects custom controls', () => {
-    const path = buildFlightPath({ ...base, kind: 'bezier', control1: { x: 0, y: 500 }, control2: { x: 1000, y: 500 } });
+    const path = buildFlightPath({
+      ...base,
+      kind: 'bezier',
+      control1: { x: 0, y: 500 },
+      control2: { x: 1000, y: 500 },
+    });
     expect(path.sample(0).y).toBeCloseTo(100);
     expect(path.sample(2000).y).toBeCloseTo(100);
     expect(path.sample(1000).y).toBeCloseTo(400);
     const defaults = defaultControls({ ...base, kind: 'bezier', amplitude: 80 });
     expect(Number.isFinite(defaults.control1.y) && Number.isFinite(defaults.control2.y)).toBe(true);
-    expect(Math.abs(defaults.control1.y - 100) + Math.abs(defaults.control2.y - 100)).toBeGreaterThan(0);
+    expect(
+      Math.abs(defaults.control1.y - 100) + Math.abs(defaults.control2.y - 100),
+    ).toBeGreaterThan(0);
   });
 
   it('spiral starts at from and winds around the drifting center', () => {
@@ -75,7 +88,14 @@ describe('FlightPath', () => {
   it('dive, zigzag, hover and flee stay inside sane bounds and finish', () => {
     const kinds: FlightKind[] = ['dive', 'zigzag', 'hover', 'flee'];
     for (const kind of kinds) {
-      const path = buildFlightPath({ ...base, kind, to: { x: 500, y: 400 }, amplitude: 80, turns: 4, fleeFrom: { x: 500, y: 300 } });
+      const path = buildFlightPath({
+        ...base,
+        kind,
+        to: { x: 500, y: 400 },
+        amplitude: 80,
+        turns: 4,
+        fleeFrom: { x: 500, y: 300 },
+      });
       let finite = true;
       for (let t = 0; t <= 2000; t += 50) {
         const s = path.sample(t);
@@ -96,15 +116,27 @@ describe('FlightPath', () => {
     expect(signs.has(1)).toBe(true);
     expect(maxOffset).toBeGreaterThan(10);
     expect(maxOffset).toBeLessThanOrEqual(80.001);
-    const flee = buildFlightPath({ ...base, kind: 'flee', amplitude: 300, fleeFrom: { x: 500, y: 500 } });
+    const flee = buildFlightPath({
+      ...base,
+      kind: 'flee',
+      amplitude: 300,
+      fleeFrom: { x: 500, y: 500 },
+    });
     const fleeEnd = flee.sample(2000);
-    expect(Math.hypot(fleeEnd.x - 500, fleeEnd.y - 500)).toBeGreaterThan(Math.hypot(0 - 500, 100 - 500));
+    expect(Math.hypot(fleeEnd.x - 500, fleeEnd.y - 500)).toBeGreaterThan(
+      Math.hypot(0 - 500, 100 - 500),
+    );
   });
 
   it('applies depth scaling and formation offsets', () => {
     expect(depthScale(0)).toBe(0.45);
     expect(depthScale(1)).toBe(1);
-    const path = buildFlightPath({ ...base, depthStart: 0, depthEnd: 1, formationOffset: { x: 10, y: 20 } });
+    const path = buildFlightPath({
+      ...base,
+      depthStart: 0,
+      depthEnd: 1,
+      formationOffset: { x: 10, y: 20 },
+    });
     const start = path.sample(0);
     expect(start.x).toBeCloseTo(10);
     expect(start.y).toBeCloseTo(120);
@@ -116,7 +148,13 @@ describe('FlightPath', () => {
   });
 
   it('derives identical options from the same seeded RNG', () => {
-    const derive = (rng: Rng): FlightOptions => ({ ...base, kind: 'sine', amplitude: rng.range(10, 100), frequency: rng.range(0.5, 2), durationMs: rng.range(1000, 3000) });
+    const derive = (rng: Rng): FlightOptions => ({
+      ...base,
+      kind: 'sine',
+      amplitude: rng.range(10, 100),
+      frequency: rng.range(0.5, 2),
+      durationMs: rng.range(1000, 3000),
+    });
     const a = derive(new Rng(42));
     const b = derive(new Rng(42));
     expect(a).toEqual(b);

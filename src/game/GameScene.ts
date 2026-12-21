@@ -4,7 +4,17 @@ import { ensureBirdFrameTextures } from '../render/shapes/birds';
 import { NEUTRAL_ACCURACY, intervalScale } from './logic/difficulty';
 import { SwarmTracker } from './logic/scoring';
 import { shoot, reload as reloadWeapon, spawnTarget } from './shooting';
-import { resume as resumeRound, finish, pause, emitTime, emitCombo, emitAmmo, debugInfo, updateBounds, buildBackground } from './roundFlow';
+import {
+  resume as resumeRound,
+  finish,
+  pause,
+  emitTime,
+  emitCombo,
+  emitAmmo,
+  debugInfo,
+  updateBounds,
+  buildBackground,
+} from './roundFlow';
 import * as Phaser from 'phaser';
 import { audio } from '../audio/audio';
 import { HIT_FACTORS, ROUND } from '../config/balancing';
@@ -32,8 +42,6 @@ export interface GameSceneData {
   map?: MapId;
   seed?: number;
 }
-
- as const;
 
 /**
  * The playable round: 120 s timer, spawn loop with phases, two target types,
@@ -89,7 +97,7 @@ export class GameScene extends Phaser.Scene {
   init(data: GameSceneData): void {
     this.mode = data.mode ?? 'classic';
     this.map = data.map ?? DEFAULT_MAP_ID;
-    this.seed = data.seed ?? (Date.now() % 2_147_483_647);
+    this.seed = data.seed ?? Date.now() % 2_147_483_647;
     this.rng = new Rng(this.seed);
     this.spawnRng = this.rng.fork('spawn');
     this.fxRng = this.rng.fork('fx');
@@ -134,7 +142,9 @@ export class GameScene extends Phaser.Scene {
     this.crosshair = new Crosshair(this);
 
     this.input.mouse?.disableContextMenu();
-    this.input.on(Phaser.Input.Events.POINTER_MOVE, (pointer: Phaser.Input.Pointer) => this.crosshair?.moveTo(pointer.x, pointer.y));
+    this.input.on(Phaser.Input.Events.POINTER_MOVE, (pointer: Phaser.Input.Pointer) =>
+      this.crosshair?.moveTo(pointer.x, pointer.y),
+    );
     this.input.on(Phaser.Input.Events.POINTER_DOWN, (pointer: Phaser.Input.Pointer) => {
       if (pointer.button === 2) reloadWeapon(this);
       else if (pointer.button === 0) shoot(this, pointer.x, pointer.y);
@@ -170,7 +180,15 @@ export class GameScene extends Phaser.Scene {
   }
 
   override update(_time: number, delta: number): void {
-    if (!this.started || this.phase !== 'running' || !this.effects || !this.pool || !this.crosshair || !this.weaponView) return;
+    if (
+      !this.started ||
+      this.phase !== 'running' ||
+      !this.effects ||
+      !this.pool ||
+      !this.crosshair ||
+      !this.weaponView
+    )
+      return;
     const dtMs = Math.min(Math.max(0, delta), 50);
     const worldDt = this.effects.beginFrame(dtMs);
 
@@ -233,7 +251,8 @@ export class GameScene extends Phaser.Scene {
     this.spawner?.updateWind(dtMs);
     this.windActive = this.spawner?.windActive ?? false;
     const drift = this.windActive ? (this.spawner?.windVector.x ?? 0) : 0;
-    for (const tg of this.pool?.live ?? []) if (tg.typeId && TARGET_TYPES[tg.typeId].flags.needsWind) tg.windDrift = drift;
+    for (const tg of this.pool?.live ?? [])
+      if (tg.typeId && TARGET_TYPES[tg.typeId].flags.needsWind) tg.windDrift = drift;
     if (this.hudAccMs >= 100) {
       this.hudAccMs = 0;
       emitTime(this);
@@ -244,15 +263,6 @@ export class GameScene extends Phaser.Scene {
   resume(): void {
     resumeRound(this);
   }
-
-
-
-
-
-
-
-
-
 
   eventMultiplier(): number {
     const progress = 1 - this.timeLeftMs / ROUND.durationMs;
@@ -265,15 +275,7 @@ export class GameScene extends Phaser.Scene {
     this.spawner.trySpawn(progress, this.difficulty.value, this.pool.live.length);
   }
 
-
-
-
-
   // ---------------------------------------------------------------- control
-
-
-
-
 
   togglePause(): void {
     if (this.phase === 'running') pause(this);
@@ -290,19 +292,7 @@ export class GameScene extends Phaser.Scene {
 
   // ---------------------------------------------------------------- events to HUD
 
-
-
-
-
-
-
-
-
   // ---------------------------------------------------------------- scenery & lifecycle
-
-
-
-
 
   readonly onResize = (gameSize: Phaser.Structs.Size): void => {
     updateBounds(this, gameSize.width, gameSize.height);

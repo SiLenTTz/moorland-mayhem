@@ -1,5 +1,5 @@
 import { DIFFICULTY, ROUND } from '../../config/balancing';
-import { TARGET_TYPES, TARGET_TYPE_LIST, type TargetTypeId } from '../../config/targets';
+import { TARGET_TYPES, TARGET_TYPE_LIST, type TargetTypeId, phaseIndex, type TargetTypeConfig} from '../../config/targets';
 import type { Rng } from '../../core/rng';
 import { clamp01 } from './trajectories';
 import type { FlightKind, FlightOptions, Point } from './trajectories';
@@ -68,22 +68,55 @@ function typeAllowed(typeId: TargetTypeId, phase: number, activeCount: Readonly<
 }
 
 /** Weighted, phase-gated choice of the next target type. Returns null when nothing may spawn. */
+export interface SpawnContext {
+  /** Sturmvogel only appears while the wind blows. */
+  readonly windActive?: boolean;
+}
+
+/** True if the type may spawn now: phase gate, per-type limit and wind gate. */
+export function isTypeAvailable(
+  type: TargetTypeConfig,
+  progress: number,
+  activeCount: Readonly<Partial<Record<TargetTypeId, number>>>,
+  ctx: SpawnContext = {},
+): boolean {
+  if (progress < type.minPhase) return false;
+  if (type.maxActive <= 0) return false;
+  if ((activeCount[type.id] ?? 0) >= Math.min(type.maxPerType, type.maxActive)) return false;
+  if (type.flags.needsWind && ctx.windActive !== true) return false;
+  return true;
+}
+
+/** Phase-aware spawn weight of a type. */
+export function typeWeight(type: TargetTypeConfig, progress: number): number {
+  return Math.max(0, type.phaseWeights[phaseIndex(progress)] ?? type.weight);
+}
+
 export function pickTargetType(
   rng: Rng,
-  phase: number,
+  progress: number,
   activeCount: Readonly<Partial<Record<TargetTypeId, number>>>,
+  ctx: SpawnContext = {},
 ): TargetTypeId | null {
-  if (totalActive(activeCount) >= maxActiveTargets(difficultyForPhase(phase))) return null;
-  const candidates = TARGET_TYPE_LIST.filter((type) => typeAllowed(type.id, phase, activeCount));
+  const candidates = TARGET_TYPE_LIST.filter((t) => isTypeAvailable(t, progress, activeCount, ctx));
   if (candidates.length === 0) return null;
-  const total = candidates.reduce((sum, type) => sum + type.weight, 0);
-  let roll = rng.nextFloat() * total;
-  for (const type of candidates) {
-    roll -= type.weight;
-    if (roll <= 0) return type.id;
+  const total = candidates.reduce((sum, t) => sum + typeWeight(t, progress), 0);
+  if (total <= 0) return null;
+  let r = rng.nextFloat() * total;
+  for (const t of candidates) {
+    r -= typeWeight(t, progress);
+    if (r <= 0) return t.id;
   }
-  return candidates[candidates.length - 1]?.id ?? null;
+  return candidates.at(-1)?.id ?? null;
 }
+
+/** Birds spawned per pick: flocks of 5–8, formations of 2 (50 %), otherwise 1. */
+export function formationSize(type: TargetTypeConfig, rng: Rng): number {
+  if (type.flags.swarmMember) return 5 + Math.floor(rng.nextFloat() * 4);
+  if (type.flags.formation && rng.chance(0.5)) return 2;
+  return 1;
+}
+
 
 function edgePoint(edge: Edge, rng: Rng, b: Bounds): Point {
   const { width: w, height: h, margin: m } = b;

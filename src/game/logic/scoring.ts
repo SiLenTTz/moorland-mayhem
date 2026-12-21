@@ -98,3 +98,69 @@ export function computeHit(input: HitInput): ScoreBreakdown {
     isPerfect: perfect,
   };
 }
+
+
+/* ----------------------------- Phase 2a additions ----------------------------- */
+
+export const DEFAULT_BASE_POINTS = 100;
+export const SIGNIFICANT_HIT_POINTS = 200;
+export const MULTIKILL_WINDOW_MS = 400;
+export const LONGSHOT_DEPTH = 0.25;
+export const SWARM_WINDOW_MS = 3000;
+export const SWARM_MIN_HITS = 4;
+export const DECOY_PENALTY = 25;
+export const SLOWMO_MS = 250;
+export const SLOWMO_SCALE = 0.35;
+
+/** Scales the point-bearing parts of a breakdown (used for per-type base points). */
+export function scaleBreakdown(b: ScoreBreakdown, factor: number): ScoreBreakdown {
+  if (factor === 1) return b;
+  const r = (v: number): number => Math.round(v * factor);
+  return { ...b, base: r(b.base), subtotal: r(b.subtotal), total: r(b.total) };
+}
+
+/** computeHit with a per-target-type base point value (100 = neutral). */
+export function computeHitTyped(input: HitInput, basePoints = DEFAULT_BASE_POINTS): ScoreBreakdown {
+  return scaleBreakdown(computeHit(input), basePoints / DEFAULT_BASE_POINTS);
+}
+
+/** ≥ 200 points or any bonus component → show the breakdown popup. */
+export function isSignificantHit(b: ScoreBreakdown): boolean {
+  return b.total >= SIGNIFICANT_HIT_POINTS || Number(b.multikill) > 0 || Number(b.swarm) > 0 || Number(b.longshot) > 0 || Number(b.trickshot) > 0;
+}
+
+/** Compact one-line breakdown, e.g. `base 120 spd 24 depth 36 combo 58`. */
+export function formatBreakdown(b: ScoreBreakdown): string {
+  const parts: string[] = [];
+  const add = (label: string, v: number): void => {
+    if (v > 0) parts.push(`${label} ${Math.round(v)}`);
+  };
+  add('base', b.base);
+  add('spd', b.speed);
+  add('depth', b.depth);
+  add('size', b.size);
+  add('prec', b.precision);
+  add('perfect', b.perfect);
+  add('combo', b.combo);
+  add('streak', b.streak);
+  add('multikill', Number(b.multikill));
+  add('swarm', Number(b.swarm));
+  add('longshot', Number(b.longshot));
+  add('trick', Number(b.trickshot));
+  return parts.join(' · ');
+}
+
+/** Counts hits inside a sliding 3 s window (swarm bonus at ≥ 4). */
+export class SwarmTracker {
+  private hits: number[] = [];
+
+  hit(nowMs: number): number {
+    this.hits.push(nowMs);
+    this.hits = this.hits.filter((t) => nowMs - t <= SWARM_WINDOW_MS);
+    return this.hits.length;
+  }
+
+  reset(): void {
+    this.hits = [];
+  }
+}

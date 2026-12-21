@@ -213,4 +213,18 @@ export const de = {
   "bonus.multikill": "{count}-fach!",
   "bonus.swarm": "Schwarm!",
   "bonus.streak": "Serie ×{count}",
+  target: {
+    moorflatterer: { quip: 'Moorflatterer flattert davon!', perfect: 'Sitzfleisch trifft Flatterfleisch.' },
+    schnellfeder: { quip: 'Schnellfeder? Schnell gefedert.', perfect: 'Blitzsauber ins Herz der Feder.' },
+    korkenzieher: { quip: 'Korkenzieher gezogen!', perfect: 'Mit Schraube ins Schwarze.' },
+    panzerpelz: { quip: 'Klack – nur Blech!', perfect: 'Panzer gebrochen, Vogel erwischt.' },
+    goldschnabel: { quip: 'Gold fällt nicht vom Himmel.', perfect: 'Vollgold, voll getroffen.' },
+    nebelfluesterer: { quip: 'Dem Nebel entrissen!', perfect: 'Durch Nebel und Dunst.' },
+    taeuscher: { quip: 'HONK! Nur Holz!', perfect: 'HONK! Falscher Vogel.' },
+    schwarmvogel: { quip: 'Einer aus dem Schwarm!', perfect: 'Schwarm-Herzschlag.' },
+    kurvensegler: { quip: 'Kurve geknackt!', perfect: 'Segler ohne Boden.' },
+    sturmvogel: { quip: 'Sturm gefangen!', perfect: 'Im Auge des Sturms.' },
+  },
+  swarm: { bonus: 'SCHWARM ×{n}!' },
+
 } as const;

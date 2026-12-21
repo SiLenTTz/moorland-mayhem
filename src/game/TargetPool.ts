@@ -7,7 +7,7 @@ import { Target } from './Target';
 export class TargetPool {
   private readonly all: Target[] = [];
   private readonly free: Target[] = [];
-  private readonly live: Target[] = [];
+  readonly live: Target[] = [];
 
   constructor(scene: Phaser.Scene, size: number = POOLS.targets) {
     for (let i = 0; i < size; i += 1) {

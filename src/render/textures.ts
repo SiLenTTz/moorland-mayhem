@@ -4,7 +4,7 @@
  * Idempotent: existing keys are skipped.
  */
 import type Phaser from 'phaser';
-import { drawBirdMoorflatterer, drawBirdSchnellfeder, BIRD_FRAMES } from './shapes/birds';
+import { BIRD_SHEET_DESCRIPTORS } from './shapes/birds';
 import {
   drawCrosshair,
   drawMuzzleFlash,
@@ -31,7 +31,7 @@ export const TEXTURE_KEYS = {
   hudBullet: 'hud_bullet',
   scorePopupBg: 'score_popup_bg',
 } as const;
-export type TextureKey = (typeof TEXTURE_KEYS)[keyof typeof TEXTURE_KEYS];
+export type TextureKey = (typeof TEXTURE_KEYS)[keyof typeof TEXTURE_KEYS] | `bird_${string}`;
 
 export interface TextureSpec {
   key: TextureKey;
@@ -43,20 +43,7 @@ export interface TextureSpec {
 }
 
 export const TEXTURE_SPECS: readonly TextureSpec[] = [
-  {
-    key: TEXTURE_KEYS.birdMoorflatterer,
-    frameWidth: 32,
-    frameHeight: 24,
-    frames: BIRD_FRAMES,
-    draw: drawBirdMoorflatterer,
-  },
-  {
-    key: TEXTURE_KEYS.birdSchnellfeder,
-    frameWidth: 20,
-    frameHeight: 16,
-    frames: BIRD_FRAMES,
-    draw: drawBirdSchnellfeder,
-  },
+  ...BIRD_SHEET_DESCRIPTORS,
   { key: TEXTURE_KEYS.crosshair, frameWidth: 48, frameHeight: 48, frames: 1, draw: drawCrosshair },
   {
     key: TEXTURE_KEYS.particleDot,

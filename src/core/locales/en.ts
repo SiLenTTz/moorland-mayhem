@@ -215,4 +215,18 @@ export const en: Record<TranslationKey, string> = {
   "bonus.multikill": "{count}x kill!",
   "bonus.swarm": "Swarm!",
   "bonus.streak": "Streak ×{count}",
+  target: {
+    moorflatterer: { quip: 'Moor Flutterer flutters off!', perfect: 'Patience meets feathers.' },
+    schnellfeder: { quip: 'Quick feather, quicker trigger.', perfect: 'Lightning straight to the heart.' },
+    korkenzieher: { quip: 'Corkscrew pulled!', perfect: 'Screwed right into the bullseye.' },
+    panzerpelz: { quip: 'Clang – tin cans only!', perfect: 'Armour broken, bird bagged.' },
+    goldschnabel: { quip: 'Gold does not fall from the sky.', perfect: 'Pure gold, pure hit.' },
+    nebelfluesterer: { quip: 'Torn from the mist!', perfect: 'Through fog and haze.' },
+    taeuscher: { quip: 'HONK! Just wood!', perfect: 'HONK! Wrong bird.' },
+    schwarmvogel: { quip: 'One from the flock!', perfect: 'Swarm heartbeat.' },
+    kurvensegler: { quip: 'Curve cracked!', perfect: 'Glider grounded.' },
+    sturmvogel: { quip: 'Storm caught!', perfect: 'In the eye of the storm.' },
+  },
+  swarm: { bonus: 'SWARM ×{n}!' },
+
 };

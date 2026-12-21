@@ -293,7 +293,6 @@ export const en: Record<TranslationKey, string> = {
   'chain.secret.fledermauskasten': 'Owl errand fulfilled',
   'chain.achievement': 'Secret achievement',
   // ----- P2b: HUD
-  'hud.event': 'Event',
   'hud.paused': 'Paused',
   'hud.rift': 'Time rift',
 };

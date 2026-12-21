@@ -18,7 +18,7 @@ import {
   playBossDefeat,
   playBossPhase,
   playChainStep,
-  playEventStart,,
+  playEventStart,
   playComboMilestone,
   playEmptyClick,
   playHit,

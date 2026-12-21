@@ -1,5 +1,5 @@
 /** Procedural boss textures: 4 flap frames per boss, one texture set per armor stage. */
-import * as Phaser from 'phaser';
+import type * as Phaser from 'phaser';
 import { BOSSES, bossTextureKey, type BossId } from '../../config/bosses';
 import type { G } from './types';
 
@@ -126,7 +126,7 @@ export function drawBossNachtschatten(g: G, frame: number): void {
     [40, 48],
     [50, 44],
     [56, 48],
-  ])
+  ] as const)
     g.fillCircle(x, y, 1.6);
   g.fillStyle(0xf4e9c8);
   g.fillCircle(44, 56, 5);

@@ -291,7 +291,6 @@ export const de = {
   'chain.secret.fledermauskasten': 'Eulenauftrag erfüllt',
   'chain.achievement': 'Geheimer Erfolg',
   // ----- P2b: HUD
-  'hud.event': 'Ereignis',
   'hud.paused': 'Pausiert',
   'hud.rift': 'Zeitriss',
 } as const;

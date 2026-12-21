@@ -22,7 +22,7 @@ export interface GameEventPayload {
 }
 
 export interface GameBossPayload {
-  state: 'intro' | 'active' | 'defeated' | 'retreated';
+  state: 'intro' | 'active' | 'defeated' | 'retreated' | 'gone';
   bossId: BossId;
   hp: number;
   maxHp: number;

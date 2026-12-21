@@ -31,7 +31,9 @@ export class HudView extends View {
     el('div', { class: 'hud__boss-bar' }, [el('div', { class: 'hud__boss-fill' })]),
     el('div', { class: 'hud__boss-pips' }),
   ]);
-  private readonly riftOverlay = el('div', { class: 'hud__rift' }, [el('span', { text: t('hud.rift') })]);
+  private readonly riftOverlay = el('div', { class: 'hud__rift' }, [
+    el('span', { text: t('hud.rift') }),
+  ]);
   private readonly weather = el('div', { class: 'hud__weather' });
   private readonly chainToast = el('div', { class: 'hud__chain' });
   private readonly pausedOverlay = el('div', { class: 'hud__paused' }, [
@@ -82,7 +84,14 @@ export class HudView extends View {
       this.comboBox,
       el('div', { class: 'hud__ammo' }, [ammoIcons, this.reloadHint, this.finalHint]),
     );
-      this.root.append(this.weather, this riftOverlay, this.banner, this.bossBar, this.chainToast, this.pausedOverlay);
+    this.root.append(
+      this.weather,
+      this.riftOverlay,
+      this.banner,
+      this.bossBar,
+      this.chainToast,
+      this.pausedOverlay,
+    );
 
     this.scoreValue.textContent = '0';
     this.timeValue.textContent = formatTime(120_000);
@@ -137,14 +146,20 @@ export class HudView extends View {
         void this.banner.offsetWidth;
         this.banner.classList.add('is-visible');
         window.clearTimeout(this.bannerTimer);
-        this.bannerTimer = window.setTimeout(() => this.banner.classList.remove('is-visible'), 3_200);
+        this.bannerTimer = window.setTimeout(
+          () => this.banner.classList.remove('is-visible'),
+          3_200,
+        );
       }),
     );
     this.sub(
       appEvents.on('game:boss', (boss) => {
         window.clearTimeout(this.bossHideTimer);
         if (boss.state === 'defeated' || boss.state === 'retreated') {
-          this.bossHideTimer = window.setTimeout(() => this.bossBar.classList.add('is-hidden'), 1_600);
+          this.bossHideTimer = window.setTimeout(
+            () => this.bossBar.classList.add('is-hidden'),
+            1_600,
+          );
           return;
         }
         this.bossBar.classList.remove('is-hidden');
@@ -152,7 +167,7 @@ export class HudView extends View {
         const phase = this.bossBar.querySelector('.hud__boss-phase');
         if (name) name.textContent = boss.name;
         if (phase) phase.textContent = boss.phaseName;
-        const fill = this.bossBar.querySelector('.hud__boss-fill');
+        const fill = this.bossBar.querySelector<HTMLElement>('.hud__boss-fill');
         if (fill) fill.style.width = `${Math.round((boss.hp / boss.maxHp) * 100)}%`;
         const pips = this.bossBar.querySelector('.hud__boss-pips');
         if (pips)
@@ -160,7 +175,9 @@ export class HudView extends View {
       }),
     );
     this.sub(
-      appEvents.on('game:rift', ({ active }) => this.riftOverlay.classList.toggle('is-active', active)),
+      appEvents.on('game:rift', ({ active }) =>
+        this.riftOverlay.classList.toggle('is-active', active),
+      ),
     );
     this.sub(
       appEvents.on('game:chain', ({ name, stepIndex, totalSteps, completed }) => {
@@ -170,7 +187,10 @@ export class HudView extends View {
         this.chainToast.classList.remove('is-secret');
         this.chainToast.classList.add('is-visible');
         window.clearTimeout(this.chainTimer);
-        this.chainTimer = window.setTimeout(() => this.chainToast.classList.remove('is-visible'), 1_800);
+        this.chainTimer = window.setTimeout(
+          () => this.chainToast.classList.remove('is-visible'),
+          1_800,
+        );
       }),
     );
     this.sub(

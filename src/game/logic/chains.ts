@@ -80,7 +80,7 @@ export class ChainTracker {
     for (const chain of this.configs) {
       const st = this.states.get(chain.id);
       if (!st || st.pendingSinceMs !== null) continue;
-      if (this.timedOut(chain, st, nowMs)) this.restart(st, chain, nowMs);
+      if (this.timedOut(chain, st, nowMs)) this.restart(st);
       const step = chain.steps[st.stepIndex];
       if (!step || step.auto) continue;
       if (step.propId !== input.propId || step.action !== input.action) continue;
@@ -123,14 +123,12 @@ export class ChainTracker {
     return nowMs - st.eligibleAtMs > (chain.timeoutMs ?? CHAIN_DEFAULT_TIMEOUT_MS);
   }
 
-  private restart(st: MutableState, chain: ChainConfig, nowMs: number): void {
-    const keepCompleted = st.completed;
-    this.states.set(chain.id, {
-      ...this.freshState(),
-      completed: keepCompleted,
-      eligibleAtMs: null,
-    });
-    void nowMs;
+  /** Reset in place (callers keep a reference to the state object). */
+  private restart(st: MutableState): void {
+    st.stepIndex = 0;
+    st.pendingSinceMs = null;
+    st.pendingSinceMsStep = null;
+    st.eligibleAtMs = null;
   }
 
   private beginStep(

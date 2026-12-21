@@ -75,7 +75,7 @@ export class GameScene extends Phaser.Scene {
   spawnAccMs = 0;
   windActive = false;
   spawner: SpawnDirector | null = null;
-  events: EventDirector | null = null;
+  eventDirector: EventDirector | null = null;
   boss: Boss | null = null;
   chains: ChainDirector | null = null;
   riftActive = false;
@@ -135,7 +135,7 @@ export class GameScene extends Phaser.Scene {
     this.weaponView = null;
     this.debug = null;
     this.fog = null;
-    this.events = null;
+    this.eventDirector = null;
     this.boss = null;
     this.chains = null;
     this.riftActive = false;
@@ -151,8 +151,8 @@ export class GameScene extends Phaser.Scene {
       counts: () => this.pool?.countsByType() ?? {},
       bounds: () => this.bounds,
     });
-    this.events = new EventDirector(this.rng.fork('events'), this.map);
-    this.events.planRound();
+    this.eventDirector = new EventDirector(this.rng.fork('events'), this.map);
+    this.eventDirector.planRound();
     this.chains = new ChainDirector(this, this.map);
     const width = this.scale.width;
     const height = this.scale.height;
@@ -212,7 +212,7 @@ export class GameScene extends Phaser.Scene {
     )
       return;
     const dtMs = Math.min(Math.max(0, delta), 50);
-    const modifiers = this.events?.modifiers() ?? null;
+    const modifiers = this.eventDirector?.modifiers() ?? null;
     this.syncRift(modifiers?.slowmo ?? 1);
     const worldDt = this.effects.beginFrame(dtMs) * this.timeScale(modifiers);
     this.runEvents(worldDt);
@@ -314,7 +314,9 @@ export class GameScene extends Phaser.Scene {
     const progress = 1 - this.timeLeftMs / ROUND.durationMs;
     const phaseMult = progress >= HIT_FACTORS.finalPhaseStart ? HIT_FACTORS.finalPhaseMult : 1;
     return (
-      phaseMult * (this.events?.modifiers().scoreMult ?? 1) * (this.chains?.scoreMultiplier ?? 1)
+      phaseMult *
+      (this.eventDirector?.modifiers().scoreMult ?? 1) *
+      (this.chains?.scoreMultiplier ?? 1)
     );
   }
 
@@ -342,7 +344,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private runEvents(worldDt: number): void {
-    const director = this.events;
+    const director = this.eventDirector;
     if (!director) return;
     const { started, ended } = director.update(worldDt);
     for (const planned of ended) this.endEvent(planned);
@@ -399,7 +401,7 @@ export class GameScene extends Phaser.Scene {
     if (!config) return;
     this.boss?.destroy();
     this.boss = new Boss(this, config, () => {
-      this.events?.endActive();
+      this.eventDirector?.endActive();
     });
     this.boss.begin();
   }
@@ -445,7 +447,7 @@ export class GameScene extends Phaser.Scene {
     this.pool?.destroy();
     this.boss?.destroy();
     this.boss = null;
-    this.events = null;
+    this.eventDirector = null;
     this.chains = null;
     this.effects?.destroy();
     this.crosshair?.destroy();

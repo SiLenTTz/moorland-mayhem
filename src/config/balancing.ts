@@ -95,3 +95,29 @@ export function rankForScore(score: number): Rank {
   }
   return result;
 }
+
+/** Supplementary hit-scoring factors (used by src/game/logic/scoring.ts). */
+export const HIT_FACTORS = {
+  speedRefPx: 260,
+  speedMaxFactor: 2,
+  speedWeight: 0.6,
+  depthWeight: 0.4,
+  sizeWeight: 0.4,
+  precisionWeight: 0.5,
+  comboWeight: 0.25,
+  streakBonus: 10,
+  streakMax: 10,
+  multikillBonus: 40,
+  multikillWindowMs: 350,
+  swarmBonus: 25,
+  swarmMinCount: 4,
+  longshotBonus: 60,
+  longshotMaxDepth: 0.3,
+  trickshotBonus: 75,
+  trickshotMinPrecision: 0.5,
+  trickshotKinds: ['spiral', 'zigzag', 'dive'],
+  /** Round progress from which the home-stretch multiplier applies. */
+  finalPhaseStart: 0.875,
+  finalPhaseMult: 1.5,
+} as const;
+export type HitFactors = typeof HIT_FACTORS;

@@ -1,3 +1,5 @@
+import type { ComboPhase } from '../game/logic/combo';
+import type { GamePhase, RoundResults } from '../game/logic/roundResult';
 /**
  * Typed event bus. Payload types are declared once in `AppEvents`; `on` returns an
  * unsubscribe function so listeners can be cleaned up deterministically (scene teardown).
@@ -15,6 +17,20 @@ export type AppEvents = {
   'audio:intensity': { intensity: number };
   'map:changed': { mapId: MapId };
   'save:written': { save: SaveData };
+  'game:booted': Record<string, never>;
+  'game:state': { state: GamePhase };
+  'game:time': { remainingMs: number; totalMs: number };
+  'game:score': { score: number; gained: number };
+  'game:combo': {
+    count: number;
+    multiplier: number;
+    fraction: number;
+    phase: ComboPhase;
+    perfectStreak: number;
+  };
+  'game:ammo': { ammo: number; magazineSize: number; reloading: boolean; reloadProgress: number };
+  'game:comboMilestone': { count: number; multiplier: number };
+  'game:roundEnd': { results: RoundResults };
 };
 
 /** Constraint for custom event maps (event name → payload type). */

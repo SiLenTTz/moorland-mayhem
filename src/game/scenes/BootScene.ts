@@ -3,6 +3,7 @@
  */
 import * as Phaser from 'phaser';
 import { TextureFactory } from '../../render/textures';
+import { appEvents } from '../../core/events';
 
 export const BOOT_SCENE_KEY = 'Boot';
 
@@ -13,5 +14,6 @@ export class BootScene extends Phaser.Scene {
 
   create(): void {
     TextureFactory.createAll(this);
+    appEvents.emit('game:booted', {});
   }
 }

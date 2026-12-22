@@ -9,9 +9,11 @@ import type { ModeId } from '../config/modes';
 import { MODE_IDS } from '../config/modes';
 import type { Rank } from '../config/balancing';
 import { DEFAULT_SETTINGS, QUALITY_LEVELS, type SaveStore, type Settings } from './settings';
+import { DEFAULT_EQUIPPED } from '../game/logic/progression';
+import { sanitizeSave, stringsOnly } from './saveSanitize';
 import { appEvents } from './events';
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 export const SAVE_KEY = 'moorland-mayhem.save';
 export const saveKey = (version: number): string => `${SAVE_KEY}.v${version}`;
 export const CURRENT_SAVE_KEY = saveKey(SCHEMA_VERSION);
@@ -22,7 +24,7 @@ export interface HighscoreEntry {
   /** ISO date 'YYYY-MM-DD' */
   date: string;
 }
-/** highscores[mode][map] */
+/** highscores[mode][map] – best round per combination. */
 export type HighscoreTable = Partial<Record<ModeId, Partial<Record<MapId, HighscoreEntry>>>>;
 
 export interface DailyBestEntry {
@@ -30,6 +32,7 @@ export interface DailyBestEntry {
   rank: Rank;
 }
 
+/** Lifetime statistics (folded from every finished round, see game/logic/cumulativeStats). */
 export interface Stats {
   shotsFired: number;
   hits: number;
@@ -38,18 +41,50 @@ export interface Stats {
   roundsPlayed: number;
   roundsCompleted: number;
   totalScore: number;
+  bestScore: number;
   bestCombo: number;
   bestStreak: number;
+  bestPerfectStreak: number;
+  bestHitStreak: number;
+  multikills: number;
+  bossesDefeated: number;
+  chainsCompleted: number;
+  bestChainSteps: number;
+  hiddenFound: number;
+  goldenStorms: number;
   targetsHit: number;
   playTimeMs: number;
+  /** hitsByTarget[targetTypeId] */
+  hitsByTarget: Record<string, number>;
+  /** Event ids ever played through. */
+  eventsSeen: string[];
+  /** roundsByMap[mapId] */
+  roundsByMap: Record<string, number>;
+  /** roundsByMode[modeId] */
+  roundsByMode: Record<string, number>;
+  /** rankCounts[rank] */
+  rankCounts: Record<string, number>;
+}
+
+export interface EquippedCosmetics {
+  /** Unlock id 'crosshair:<name>' */
+  crosshair: string;
+  /** Unlock id 'hud:<name>' */
+  hudTheme: string;
+  /** Unlock id 'weapon:<name>' */
+  weaponSkin: string;
 }
 
 export interface Progression {
   xp: number;
   level: number;
-  currency: number;
-  /** Unlock ids (crosshairs, HUD skins, weapons, badges). */
-  unlocks: string[];
+  /** "Moor Coins" – earned per round, spent on cosmetics. */
+  coins: number;
+  /** Unlock ids (maps, modes, crosshairs, HUD themes, weapon skins, badges). */
+  unlockedIds: string[];
+  equipped: EquippedCosmetics;
+  /** Subset of unlockedIds with kind 'badge'. */
+  badges: string[];
 }
 
 export interface AchievementState {
@@ -85,15 +120,36 @@ export function createDefaultStats(): Stats {
     roundsPlayed: 0,
     roundsCompleted: 0,
     totalScore: 0,
+    bestScore: 0,
     bestCombo: 0,
     bestStreak: 0,
+    bestPerfectStreak: 0,
+    bestHitStreak: 0,
+    multikills: 0,
+    bossesDefeated: 0,
+    chainsCompleted: 0,
+    bestChainSteps: 0,
+    hiddenFound: 0,
+    goldenStorms: 0,
     targetsHit: 0,
     playTimeMs: 0,
+    hitsByTarget: {},
+    eventsSeen: [],
+    roundsByMap: {},
+    roundsByMode: {},
+    rankCounts: {},
   };
 }
 
 export function createDefaultProgression(): Progression {
-  return { xp: 0, level: 1, currency: 0, unlocks: [] };
+  return {
+    xp: 0,
+    level: 1,
+    coins: 0,
+    unlockedIds: [],
+    equipped: { ...DEFAULT_EQUIPPED },
+    badges: [],
+  };
 }
 
 export function createDefaultHighscores(): HighscoreTable {
@@ -159,7 +215,32 @@ const migrateV1ToV2 = (data: RawSave): RawSave => {
   };
 };
 
-export const MIGRATIONS: readonly Migration[] = [{ from: 1, to: 2, migrate: migrateV1ToV2 }];
+/**
+ * v2 → v3: progression was renamed/extended (`currency` → `coins`, `unlocks` → `unlockedIds`,
+ * plus `equipped` cosmetics and `badges`); stats gained bests, bosses, chains, secrets and
+ * per-target/per-map/per-mode counters. Existing values are kept, missing ones default.
+ */
+const migrateV2ToV3 = (data: RawSave): RawSave => {
+  const { progression, ...rest } = data;
+  const legacy = isPlainObject(progression) ? progression : {};
+  return {
+    ...rest,
+    schemaVersion: 3,
+    progression: {
+      xp: legacy.xp,
+      level: legacy.level,
+      coins: legacy.currency,
+      unlockedIds: stringsOnly(legacy.unlocks),
+      equipped: {},
+      badges: [],
+    },
+  };
+};
+
+export const MIGRATIONS: readonly Migration[] = [
+  { from: 1, to: 2, migrate: migrateV1ToV2 },
+  { from: 2, to: 3, migrate: migrateV2ToV3 },
+];
 
 /* ----------------------------------- merge ----------------------------------- */
 
@@ -213,7 +294,7 @@ export function migrate(raw: unknown): SaveData {
   if (!QUALITY_LEVELS.includes(merged.settings.quality)) {
     merged.settings.quality = defaults.settings.quality;
   }
-  return merged;
+  return sanitizeSave(merged);
 }
 
 /* ----------------------------------- storage ----------------------------------- */

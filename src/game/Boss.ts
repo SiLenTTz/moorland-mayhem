@@ -13,6 +13,7 @@ import { BOSS_FRAMES } from '../render/shapes/bosses';
 import type { GameScene } from './GameScene';
 import { DECOY_PENALTY, clamp01, isPerfectHit } from './logic/scoring';
 import { emitTime } from './roundFlow';
+import { noteHit, noteMiss } from './logic/roundTrackers';
 
 export type BossState = 'intro' | 'active' | 'defeated' | 'retreated' | 'gone';
 
@@ -214,6 +215,7 @@ export class Boss {
     if (this.state !== 'active') return;
     if (hit.decoy) {
       scene.missCount += 1;
+      noteMiss(scene.stats);
       scene.stats.misses += 1;
       scene.stats.score = Math.max(0, scene.stats.score - DECOY_PENALTY);
       appEvents.emit('game:score', { score: scene.stats.score, gained: -DECOY_PENALTY });
@@ -234,6 +236,7 @@ export class Boss {
       BOSS_HIT_POINTS * (1 + hit.precision) * combo.multiplier * scene.eventMultiplier(),
     );
     scene.stats.hits += 1;
+    noteHit(scene.stats);
     scene.stats.score += gained;
     if (perfect) scene.stats.perfectHits += 1;
     scene.stats.bestCombo = Math.max(scene.stats.bestCombo, combo.count);

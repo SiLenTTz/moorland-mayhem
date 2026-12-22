@@ -1,4 +1,6 @@
 /** German UI texts (base dictionary – defines the key set). */
+import { META_DE } from './meta';
+
 export const de = {
   'app.title': 'Moorland Mayhem – Featherstorm',
   'app.tagline': 'Federn, Blei und Moorluft.',
@@ -363,4 +365,5 @@ export const de = {
   'prop.windmill': 'Windrad',
   'select.best': 'Rekord: {score}',
   'select.noBest': 'Noch kein Rekord',
+  ...META_DE,
 } as const;

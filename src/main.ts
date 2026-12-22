@@ -211,3 +211,14 @@ appEvents.on('game:state', ({ state }) => {
   }
   void closePause();
 });
+
+// Dev-only test handle (not present in production builds): lets automated
+// browser checks read live targets, weapon state and the current scene.
+if (import.meta.env.DEV) {
+  (window as unknown as { __mm: unknown }).__mm = {
+    game,
+    scene: () => gameScene(),
+    targets: () =>
+      gameScene().pool?.live.map((t) => ({ x: t.x, y: t.y, r: t.hitRadius, id: t.typeId })) ?? [],
+  };
+}

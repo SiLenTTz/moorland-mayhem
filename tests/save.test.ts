@@ -87,12 +87,12 @@ describe('savegame', () => {
     const result = migrate({
       schemaVersion: SCHEMA_VERSION,
       stats: { hits: 'many', shotsFired: Number.NaN },
-      progression: { unlocks: 'all' },
+      progression: { unlockedIds: 'all' },
       settings: { quality: 'ultra', fullscreen: 'yes', volumes: { master: 2 } },
     });
     expect(result.stats.hits).toBe(0);
     expect(result.stats.shotsFired).toBe(0);
-    expect(result.progression.unlocks).toEqual([]);
+    expect(result.progression.unlockedIds).toEqual([]);
     expect(result.settings.quality).toBe('high');
     expect(result.settings.fullscreen).toBe(false);
     // raw merge keeps the number; sanitisation/clamping happens in settings.ts

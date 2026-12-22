@@ -51,6 +51,8 @@ import { Combo } from './logic/combo';
 import { createRoundStats, type GamePhase, type RoundStats } from './logic/roundResult';
 import { spawnIntervalMs, type Bounds } from './logic/spawnRules';
 import { Weapon } from './logic/weapon';
+import { noteBossDefeated, noteEventEnd, noteEventStart } from './logic/roundTrackers';
+import { bindRoundKeys, slowmoAllowed } from './settingsApply';
 
 export const GAME_SCENE_KEY = 'Game';
 
@@ -227,13 +229,13 @@ export class GameScene extends Phaser.Scene {
 
     const keyboard = this.input.keyboard;
     if (keyboard) {
-      const reload = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.R);
-      const pause = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ESC);
+      const bound = bindRoundKeys(keyboard, getSettings(), {
+        reload: () => reloadWeapon(this),
+        pause: () => this.togglePause(),
+      });
       const pauseAlt = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.P);
-      reload.on(Phaser.Input.Keyboard.Events.DOWN, () => reloadWeapon(this));
-      pause.on(Phaser.Input.Keyboard.Events.DOWN, () => this.togglePause());
       pauseAlt.on(Phaser.Input.Keyboard.Events.DOWN, () => this.togglePause());
-      this.keys.push(reload, pause, pauseAlt);
+      this.keys.push(...bound, pauseAlt);
     }
 
     this.game.events.on(Phaser.Core.Events.BLUR, this.onBlur);
@@ -453,6 +455,7 @@ export class GameScene extends Phaser.Scene {
   /* ---------------------------------- events / boss ---------------------------------- */
 
   private timeScale(modifiers: EventModifiers | null): number {
+    if (!slowmoAllowed(getSettings())) return 1;
     let scale = modifiers?.slowmo ?? 1;
     if (this.slowmoUntil > this.time.now) scale *= SLOWMO_SCALE;
     return Math.min(1, Math.max(0.2, scale));
@@ -476,6 +479,7 @@ export class GameScene extends Phaser.Scene {
   private startEvent(planned: PlannedEvent): void {
     const fx = planned.config.effects;
     audio.eventStart();
+    noteEventStart(this.stats, planned.id);
     if (!planned.bossId) this.effects?.bannerText(t(planned.config.announceKey));
     appEvents.emit('game:event', {
       kind: 'start',
@@ -493,6 +497,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private endEvent(planned: PlannedEvent): void {
+    noteEventEnd(this.stats, planned.id);
     appEvents.emit('game:event', {
       kind: 'end',
       eventId: planned.id,
@@ -518,6 +523,7 @@ export class GameScene extends Phaser.Scene {
     this.boss?.destroy();
     this.boss = new Boss(this, config, () => {
       this.eventDirector?.endActive();
+      noteBossDefeated(this.stats, this.missCount === 0);
     });
     this.boss.begin();
   }

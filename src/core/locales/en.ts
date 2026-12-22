@@ -1,5 +1,6 @@
 /** English UI texts. Must cover every key of the German base dictionary (enforced by type). */
 import type { TranslationKey } from '../i18n';
+import { META_EN } from './meta';
 
 export const en: Record<TranslationKey, string> = {
   'app.title': 'Moorland Mayhem – Featherstorm',
@@ -364,4 +365,5 @@ export const en: Record<TranslationKey, string> = {
   'prop.windmill': 'Windmill',
   'select.best': 'Best: {score}',
   'select.noBest': 'No record yet',
+  ...META_EN,
 };

@@ -9,6 +9,7 @@ import { appEvents } from '../core/events';
 import { t } from '../core/i18n';
 import type { GameScene } from './GameScene';
 import { ChainTracker, type ChainStepInput, type ChainStepResult } from './logic/chains';
+import { noteChainStep } from './logic/roundTrackers';
 import { emitTime } from './roundFlow';
 
 export const CHAIN_TRICKSHOT_MS = 3_000;
@@ -70,6 +71,7 @@ export class ChainDirector {
     const fx = result.effects;
     const name = t(result.nameKey);
     audio.chainStep(result.stepIndex);
+    noteChainStep(scene.stats, result.stepIndex + 1, result.completed);
     appEvents.emit('game:chain', {
       chainId: result.chainId,
       name,

@@ -18,6 +18,7 @@ import { quips } from './quips';
 
 import type { GameScene } from './GameScene';
 import { emitCombo, emitAmmo } from './roundFlow';
+import { noteHit, noteMiss, noteTargetHit } from './logic/roundTrackers';
 
 export function shoot(scene: GameScene, x: number, y: number): void {
   if (
@@ -52,7 +53,10 @@ export function shoot(scene: GameScene, x: number, y: number): void {
     // No bird hit → an interactive prop may react (counts as hit, never as miss).
     const prop = scene.props?.hitTest(x, y) ?? null;
     if (prop && scene.props) {
-      if (scene.props.trigger(prop, x, y)) scene.stats.hits += 1;
+      if (scene.props.trigger(prop, x, y)) {
+        scene.stats.hits += 1;
+        noteHit(scene.stats);
+      }
       return;
     }
     registerMiss(scene, x, y);
@@ -132,6 +136,7 @@ export function registerHit(
   scene.stats.bestCombo = Math.max(scene.stats.bestCombo, comboState.count);
   scene.stats.bestMultiplier = Math.max(scene.stats.bestMultiplier, comboState.multiplier);
   scene.stats.bestPerfectStreak = Math.max(scene.stats.bestPerfectStreak, comboState.perfectStreak);
+  noteTargetHit(scene.stats, type.id);
 
   target.hit();
   scene.effects.feathersBurst(x, y, perfect);
@@ -175,6 +180,7 @@ export function registerMiss(scene: GameScene, x: number, y: number): void {
   for (const tg of scene.pool?.live ?? []) tg.flee(x, y);
   if (!scene.effects) return;
   const comboState = scene.combo.miss();
+  noteMiss(scene.stats);
   scene.stats.misses += 1;
   scene.missCount += 1;
   scene.lastMultiplier = comboState.multiplier;

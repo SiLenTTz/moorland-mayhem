@@ -3,6 +3,7 @@ import { t } from '../core/i18n';
 import { loadSave, writeSave } from '../core/save';
 import { type ComboState } from './logic/combo';
 import { applyRoundToSave, buildRoundResults } from './logic/roundResult';
+import { announceProgress } from './progressToast';
 
 import type { GameScene } from './GameScene';
 
@@ -41,6 +42,7 @@ export function finish(scene: GameScene): void {
     };
   }
   writeSave(next);
+  announceProgress(save, next);
   scene.time.delayedCall(900, () => appEvents.emit('game:roundEnd', { results }));
 }
 export function pause(scene: GameScene): void {

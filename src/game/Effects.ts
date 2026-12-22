@@ -2,6 +2,7 @@ import type * as Phaser from 'phaser';
 import { POOLS, ROUND } from '../config/balancing';
 import { getSettings } from '../core/settings';
 import { TEXTURE_KEYS } from '../render/textures';
+import { hitMarkerStyle, particleDensityFor } from './settingsApply';
 
 const FONT = 'Inter, "Segoe UI", system-ui, sans-serif';
 const AMBER = '#f5c46b';
@@ -164,7 +165,7 @@ export class Effects {
   }
 
   private get density(): number {
-    return Math.max(0, Math.min(2, getSettings().particleDensity));
+    return particleDensityFor(getSettings());
   }
 
   /** Returns the time the world may advance this frame (0 while hitstop is active). */
@@ -229,10 +230,10 @@ export class Effects {
 
   hitmarker(x: number, y: number, perfect: boolean): void {
     const g = this.scene.add.graphics().setDepth(3500);
-    const color = perfect ? 0xfff1c2 : 0xffffff;
+    const { color, width } = hitMarkerStyle(perfect, getSettings());
     const r0 = perfect ? 10 : 7;
     const r1 = perfect ? 22 : 15;
-    g.lineStyle(perfect ? 4 : 3, color, 1);
+    g.lineStyle(width, color, 1);
     for (let i = 0; i < 4; i += 1) {
       const a = (Math.PI / 2) * i + Math.PI / 4;
       g.beginPath();

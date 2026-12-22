@@ -1,14 +1,7 @@
 import type * as Phaser from 'phaser';
-import { type CrosshairColor, getSettings } from '../core/settings';
+import { getSettings } from '../core/settings';
+import { CROSSHAIR_TINTS as TINTS, crosshairTint } from './settingsApply';
 import { TEXTURE_KEYS } from '../render/textures';
-
-const TINTS: Readonly<Record<CrosshairColor, number>> = {
-  green: 0x4ade80,
-  cyan: 0x22d3ee,
-  yellow: 0xfacc15,
-  magenta: 0xe879f9,
-  white: 0xffffff,
-};
 
 /** Pointer-following crosshair with shot pulse and reload arc; color/size come from settings. */
 export class Crosshair {
@@ -32,7 +25,7 @@ export class Crosshair {
 
   applySettings(): void {
     const settings = getSettings();
-    this.color = TINTS[settings.crosshairColor] ?? TINTS.green;
+    this.color = crosshairTint(settings);
     this.image.setTint(this.color);
     this.radius = Math.max(12, settings.crosshairSize / 2);
     this.image.setScale(settings.crosshairSize / Math.max(1, this.image.width));

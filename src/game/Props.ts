@@ -16,6 +16,7 @@ import type { Rng } from '../core/rng';
 import { ensurePropTexture } from '../render/MapRenderer';
 
 import type { GameScene } from './GameScene';
+import { noteSecretFound } from './logic/roundTrackers';
 
 export const PROP_FRONT_DEPTH = 1450;
 export const PROP_BACK_DEPTH = 900;
@@ -136,6 +137,7 @@ export class Props {
       appEvents.emit('game:score', { score: game.stats.score, gained: points });
       game.effects?.scorePopup(x, y - 30, `+${points}`, cfg.secret === true);
     }
+    if (cfg.secret === true) noteSecretFound(game.stats);
     for (const effect of cfg.effects) this.applyEffect(game, item, effect, x, y);
     if (cfg.stationId)
       for (const action of cfg.chainActions ?? [])

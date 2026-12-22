@@ -89,6 +89,8 @@ export interface GameEventConfig {
   readonly id: EventId;
   /** HUD banner text key. */
   readonly announceKey: TranslationKey;
+  /** Short display name (results view). */
+  readonly nameKey: TranslationKey;
   readonly durationMs: number;
   readonly intensity: EventIntensity;
   /** Selection weight inside a phase. */
@@ -104,6 +106,7 @@ export const EVENTS: readonly GameEventConfig[] = [
   {
     id: 'denseFog',
     announceKey: 'event.denseFog',
+    nameKey: 'views.event.denseFog',
     durationMs: 12_000,
     intensity: 'light',
     weight: 5,
@@ -114,6 +117,7 @@ export const EVENTS: readonly GameEventConfig[] = [
   {
     id: 'sideWind',
     announceKey: 'event.sideWind',
+    nameKey: 'views.event.sideWind',
     durationMs: 10_000,
     intensity: 'light',
     weight: 6,
@@ -124,6 +128,7 @@ export const EVENTS: readonly GameEventConfig[] = [
   {
     id: 'thunderstorm',
     announceKey: 'event.thunderstorm',
+    nameKey: 'views.event.thunderstorm',
     durationMs: 14_000,
     intensity: 'heavy',
     weight: 3,
@@ -143,6 +148,7 @@ export const EVENTS: readonly GameEventConfig[] = [
   {
     id: 'goldenSwarm',
     announceKey: 'event.goldenSwarm',
+    nameKey: 'views.event.goldenSwarm',
     durationMs: 8_000,
     intensity: 'medium',
     weight: 4,
@@ -158,6 +164,7 @@ export const EVENTS: readonly GameEventConfig[] = [
   {
     id: 'fullMoon',
     announceKey: 'event.fullMoon',
+    nameKey: 'views.event.fullMoon',
     durationMs: 15_000,
     intensity: 'light',
     weight: 4,
@@ -174,6 +181,7 @@ export const EVENTS: readonly GameEventConfig[] = [
   {
     id: 'reedBurst',
     announceKey: 'event.reedBurst',
+    nameKey: 'views.event.reedBurst',
     durationMs: 6_000,
     intensity: 'medium',
     weight: 4,
@@ -184,6 +192,7 @@ export const EVENTS: readonly GameEventConfig[] = [
   {
     id: 'bonusBalloons',
     announceKey: 'event.bonusBalloons',
+    nameKey: 'views.event.bonusBalloons',
     durationMs: 10_000,
     intensity: 'light',
     weight: 5,
@@ -200,6 +209,7 @@ export const EVENTS: readonly GameEventConfig[] = [
   {
     id: 'rainFront',
     announceKey: 'event.rainFront',
+    nameKey: 'views.event.rainFront',
     durationMs: 12_000,
     intensity: 'light',
     weight: 5,
@@ -217,6 +227,7 @@ export const EVENTS: readonly GameEventConfig[] = [
   {
     id: 'frogConcert',
     announceKey: 'event.frogConcert',
+    nameKey: 'views.event.frogConcert',
     durationMs: 10_000,
     intensity: 'light',
     weight: 4,
@@ -227,6 +238,7 @@ export const EVENTS: readonly GameEventConfig[] = [
   {
     id: 'fireflyNight',
     announceKey: 'event.fireflyNight',
+    nameKey: 'views.event.fireflyNight',
     durationMs: 12_000,
     intensity: 'medium',
     weight: 4,
@@ -237,6 +249,7 @@ export const EVENTS: readonly GameEventConfig[] = [
   {
     id: 'timeRift',
     announceKey: 'event.timeRift',
+    nameKey: 'views.event.timeRift',
     durationMs: 7_000,
     intensity: 'medium',
     weight: 4,
@@ -247,6 +260,7 @@ export const EVENTS: readonly GameEventConfig[] = [
   {
     id: 'bossArrival',
     announceKey: 'event.bossArrival',
+    nameKey: 'views.event.bossArrival',
     durationMs: 20_000,
     intensity: 'heavy',
     weight: 2,
@@ -257,6 +271,7 @@ export const EVENTS: readonly GameEventConfig[] = [
   {
     id: 'featherstorm',
     announceKey: 'event.featherstorm',
+    nameKey: 'views.event.featherstorm',
     durationMs: 12_000,
     intensity: 'heavy',
     weight: 5,

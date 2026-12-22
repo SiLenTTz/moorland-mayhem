@@ -13,6 +13,7 @@ import {
   SLOWMO_MS,
   SWARM_MIN_HITS,
 } from './logic/scoring';
+import { noteHitStats } from './logic/roundTrackers';
 import type { buildSpawnPlan } from './logic/spawnRules';
 import { quips } from './quips';
 
@@ -132,6 +133,12 @@ export function registerHit(
 
   scene.stats.score += breakdown.total;
   scene.stats.hits += 1;
+  noteHitStats(
+    scene.stats,
+    breakdown.total,
+    typeId,
+    target.spawnedAtMs > 0 ? now - target.spawnedAtMs : 0,
+  );
   if (perfect) scene.stats.perfectHits += 1;
   scene.stats.bestCombo = Math.max(scene.stats.bestCombo, comboState.count);
   scene.stats.bestMultiplier = Math.max(scene.stats.bestMultiplier, comboState.multiplier);
@@ -200,6 +207,7 @@ export function spawnTarget(scene: GameScene, plan: ReturnType<typeof buildSpawn
   const target = scene.pool.acquire();
   if (!target) return;
   target.spawn(plan);
+  target.spawnedAtMs = scene.time.now;
   scene.pool.track(target);
 }
 

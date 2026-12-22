@@ -104,6 +104,9 @@ export class Target {
     return this.view.y;
   }
 
+  /** Scene time (ms) at which this target was (re)activated; 0 = never spawned. */
+  spawnedAtMs = 0;
+
   spawn(plan: SpawnPlan): void {
     this.plan = plan;
     this.type = TARGET_TYPES[plan.typeId];

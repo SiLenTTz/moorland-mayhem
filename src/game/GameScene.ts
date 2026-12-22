@@ -123,7 +123,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   create(): void {
-    setupScene(this, );
+    setupScene(this);
   }
 
   override update(_time: number, delta: number): void {

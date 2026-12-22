@@ -39,6 +39,9 @@ export interface RoundStats {
   chainsCompleted: number;
   /** Longest chain reaction (stations hit) this round. */
   bestChainSteps: number;
+  bestHitPoints: number;
+  bestHitTarget: string | null;
+  reactionMsSum: number;
   hiddenFound: number;
   /** A goldschnabel was hit while the thunderstorm event was active. */
   goldenInStorm: boolean;
@@ -68,6 +71,9 @@ export function createRoundStats(): RoundStats {
     bossNoMiss: false,
     chainsCompleted: 0,
     bestChainSteps: 0,
+    bestHitPoints: 0,
+    bestHitTarget: null,
+    reactionMsSum: 0,
     hiddenFound: 0,
     goldenInStorm: false,
     eventsSeen: [],

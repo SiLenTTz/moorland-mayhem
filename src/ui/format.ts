@@ -10,6 +10,15 @@ export function formatNumber(value: number): string {
   return Math.round(Number.isFinite(value) ? value : 0).toLocaleString(locale());
 }
 
+/** 820 → "0,82 s" (two decimals, locale-aware). */
+export function formatSeconds(ms: number): string {
+  const value = Number.isFinite(ms) ? ms : 0;
+  return `${(value / 1000).toLocaleString(locale(), {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })} s`;
+}
+
 /** 0.456 → "46 %". */
 export function formatPercent(fraction: number): string {
   const clamped = Number.isFinite(fraction) ? Math.min(1, Math.max(0, fraction)) : 0;

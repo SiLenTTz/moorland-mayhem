@@ -2,14 +2,16 @@
 import { ACHIEVEMENT_BY_ID } from '../config/achievements';
 import type { Rank } from '../config/balancing';
 import { CHALLENGE_BY_ID } from '../config/challenges';
+import { EVENTS_BY_ID } from '../config/events';
+import { TARGET_TYPE_LIST } from '../config/targets';
 import { t, type TranslationKey } from '../core/i18n';
 import type { SaveData } from '../core/save';
 import { getSettings } from '../core/settings';
 import { UNLOCK_BY_ID } from '../game/logic/progression';
-import type { RoundResults } from '../game/logic/roundResult';
+import type { RoundResults, RoundStats } from '../game/logic/roundResult';
 import { todayDailySeed } from '../game/logic/dailySeed';
 import { diffProgress } from '../game/progressToast';
-import { formatNumber, formatPercent } from './format';
+import { formatNumber, formatPercent, formatSeconds } from './format';
 import { coinsGained, featherCount, levelBarAfter, levelProgress, xpGained } from './resultMath';
 import { View, button, el, type ElChild } from './ui';
 import { bar, stat } from './widgets';
@@ -35,6 +37,27 @@ function names(lookup: ReadonlyMap<string, NamedDef>, ids: readonly string[]): s
     .filter((def): def is NamedDef => def !== undefined)
     .map((def) => t(def.nameKey));
 }
+
+const bestHitLabel = (s: RoundStats): string => {
+  const cfg = s.bestHitTarget
+    ? TARGET_TYPE_LIST.find((c) => c.id === s.bestHitTarget)
+    : undefined;
+  return cfg
+    ? `${formatNumber(s.bestHitPoints)} (${t(`views.target.${cfg.id}.name`)})`
+    : '—';
+};
+
+/** Average reaction time over all hits (hit − spawn), e.g. "0,82 s". */
+const reactionLabel = (s: RoundStats): string =>
+  formatSeconds(s.hits > 0 ? s.reactionMsSum / s.hits : 0);
+
+const targetTypesHitLabel = (s: RoundStats): string =>
+  `${Object.values(s.hitsByTarget).filter((n) => n > 0).length} / ${TARGET_TYPE_LIST.length}`;
+
+const eventsLabel = (s: RoundStats): string =>
+  s.eventsSeen.length > 0
+    ? s.eventsSeen.map((id) => t(EVENTS_BY_ID[id].nameKey)).join(', ')
+    : '—';
 
 export class ResultsView extends View {
   private frame = 0;
@@ -108,6 +131,10 @@ export class ResultsView extends View {
         stat(t('results.bestCombo'), `${r.bestCombo} ×${r.bestMultiplier}`),
         stat(t('views.results.streak'), formatNumber(r.bestHitStreak)),
         stat(t('views.results.chains'), formatNumber(r.chainsCompleted)),
+        stat(t('views.results.bestHit'), bestHitLabel(r)),
+        stat(t('views.results.reaction'), reactionLabel(r)),
+        stat(t('views.results.targetTypes'), targetTypesHitLabel(r)),
+        stat(t('views.results.events'), eventsLabel(r)),
         stat(t('results.escaped'), formatNumber(r.escaped)),
       ]),
       el('div', { class: 'panel__actions' }, [

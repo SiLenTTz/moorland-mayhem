@@ -50,3 +50,25 @@ export function noteChainStep(stats: RoundStats, stepsDone: number, completed: b
 export function noteSecretFound(stats: RoundStats): void {
   stats.hiddenFound += 1;
 }
+
+/**
+ * Per-hit detail tracker for the results view.
+ *
+ * - Keeps the best single hit (points + target type id).
+ * - Accumulates the reaction time (hit time − target spawn time, in ms) so the
+ *   average reaction can be derived as `reactionMsSum / hits`.
+ *
+ * Pure function (no scene access) → trivially testable.
+ */
+export function noteHitStats(
+  stats: RoundStats,
+  points: number,
+  targetId: string,
+  reactionMs: number,
+): void {
+  if (points > stats.bestHitPoints) {
+    stats.bestHitPoints = points;
+    stats.bestHitTarget = targetId;
+  }
+  stats.reactionMsSum += Math.max(0, Math.round(reactionMs));
+}

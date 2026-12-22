@@ -5,6 +5,9 @@ Alle nennenswerten Änderungen an „Moorland Mayhem – Featherstorm“. Die Ei
 ## [Unreleased]
 
 ### Phase 1 – Fundament + spielbarer Kern (2026-12-21)
+- `0a43c9d` docs(deploy): tailscale serve + user systemd service
+- `eea40d4` docs: changelog, license, plan log
+- `902018b` docs: link benchmark showcase pull request
 - `956c64d` feat(core): Scaffold, Konfiguration, RNG, Save, i18n, Audio, Tests
 - `44d42b7` feat(game): spielbarer Kern-Loop
 

@@ -15,7 +15,7 @@ import { BOSS_BY_ID, type BossId } from '../config/bosses';
 import { DifficultyDirector } from './DifficultyDirector';
 import { SLOWMO_SCALE, SwarmTracker } from './logic/scoring';
 import type { SpawnDirector } from './SpawnDirector';
-import type { EventDirector} from './EventDirector';
+import type { EventDirector } from './EventDirector';
 import { type EventModifiers, type PlannedEvent } from './EventDirector';
 import type { MapRenderer } from '../render/MapRenderer';
 import type { Weather } from './Weather';

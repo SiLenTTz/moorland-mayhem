@@ -39,12 +39,8 @@ function names(lookup: ReadonlyMap<string, NamedDef>, ids: readonly string[]): s
 }
 
 const bestHitLabel = (s: RoundStats): string => {
-  const cfg = s.bestHitTarget
-    ? TARGET_TYPE_LIST.find((c) => c.id === s.bestHitTarget)
-    : undefined;
-  return cfg
-    ? `${formatNumber(s.bestHitPoints)} (${t(`views.target.${cfg.id}.name`)})`
-    : '—';
+  const cfg = s.bestHitTarget ? TARGET_TYPE_LIST.find((c) => c.id === s.bestHitTarget) : undefined;
+  return cfg ? `${formatNumber(s.bestHitPoints)} (${t(`views.target.${cfg.id}.name`)})` : '—';
 };
 
 /** Average reaction time over all hits (hit − spawn), e.g. "0,82 s". */
@@ -55,9 +51,7 @@ const targetTypesHitLabel = (s: RoundStats): string =>
   `${Object.values(s.hitsByTarget).filter((n) => n > 0).length} / ${TARGET_TYPE_LIST.length}`;
 
 const eventsLabel = (s: RoundStats): string =>
-  s.eventsSeen.length > 0
-    ? s.eventsSeen.map((id) => t(EVENTS_BY_ID[id].nameKey)).join(', ')
-    : '—';
+  s.eventsSeen.length > 0 ? s.eventsSeen.map((id) => t(EVENTS_BY_ID[id].nameKey)).join(', ') : '—';
 
 export class ResultsView extends View {
   private frame = 0;

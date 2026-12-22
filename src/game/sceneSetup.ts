@@ -86,7 +86,11 @@ export function setupScene(scene: GameScene): void {
     counts: () => scene.pool?.countsByType() ?? {},
     bounds: () => scene.bounds,
   });
-  scene.eventDirector = new EventDirector(scene.rng.fork('events'), scene.map, scene.roundDurationMs);
+  scene.eventDirector = new EventDirector(
+    scene.rng.fork('events'),
+    scene.map,
+    scene.roundDurationMs,
+  );
   scene.eventDirector.planRound();
   scene.chains = new ChainDirector(scene, scene.map);
   scene.spawner.weightOverrides = scene.mapCfg.weightOverrides;

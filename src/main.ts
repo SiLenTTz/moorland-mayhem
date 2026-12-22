@@ -15,6 +15,7 @@ import { initSettings, onSettingsChanged } from './core/settings';
 import { GAME_SCENE_KEY, GameScene } from './game/GameScene';
 import type { RoundResults } from './game/logic/roundResult';
 import { todayDailySeed } from './game/logic/dailySeed';
+import { bestScoreForMode } from './game/logic/highscores';
 import { BootScene } from './game/scenes/BootScene';
 import { MAP_PALETTES, UI_PALETTE } from './render/palette';
 import { HudView } from './ui/HudView';
@@ -122,12 +123,6 @@ function showMenu(): void {
   void showOverlay(new MenuView({ onStart: showModeSelect, onBack: showTitle }));
 }
 
-/** Best score of a mode over all maps (null if never played). */
-function bestScoreForMode(save: ReturnType<typeof loadSave>, mode: ModeId): number | null {
-  const entries = Object.values(save.highscores[mode] ?? {});
-  return entries.length ? Math.max(...entries.map((entry) => entry.score)) : null;
-}
-
 function showModeSelect(): void {
   const save = loadSave();
   const modes: ModeCard[] = MODE_LIST.map((config) => ({
@@ -152,7 +147,7 @@ function showMapSelect(): void {
   const save = loadSave();
   const maps: MapCard[] = MAP_LIST.map((config) => ({
     config,
-    best: save.highscores[selectedMode]?.[config.id]?.score ?? null,
+    best: save.highscores[selectedMode]?.[config.id]?.[0]?.score ?? null,
   }));
   void showOverlay(
     new MapSelectView({
@@ -176,7 +171,7 @@ function showTitle(): void {
   const best =
     selectedMode === 'daily'
       ? (loadSave().dailyBest[todayDailySeed()] ?? null)
-      : (loadSave().highscores[selectedMode]?.[selectedMap] ?? null);
+      : (loadSave().highscores[selectedMode]?.[selectedMap]?.[0] ?? null);
   void showOverlay(
     new TitleView({
       onStart: showMenu,

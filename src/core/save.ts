@@ -13,7 +13,7 @@ import { DEFAULT_EQUIPPED } from '../game/logic/progression';
 import { sanitizeSave, stringsOnly } from './saveSanitize';
 import { appEvents } from './events';
 
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 export const SAVE_KEY = 'moorland-mayhem.save';
 export const saveKey = (version: number): string => `${SAVE_KEY}.v${version}`;
 export const CURRENT_SAVE_KEY = saveKey(SCHEMA_VERSION);
@@ -23,9 +23,13 @@ export interface HighscoreEntry {
   rank: Rank;
   /** ISO date 'YYYY-MM-DD' */
   date: string;
+  /** Hits of that round (optional for migrated legacy entries). */
+  hits?: number;
+  /** 0..1 (optional for migrated legacy entries). */
+  accuracy?: number;
 }
-/** highscores[mode][map] – best round per combination. */
-export type HighscoreTable = Partial<Record<ModeId, Partial<Record<MapId, HighscoreEntry>>>>;
+/** highscores[mode][map] – Top-10 list per combination, sorted by score (entries[0] = best). */
+export type HighscoreTable = Partial<Record<ModeId, Partial<Record<MapId, HighscoreEntry[]>>>>;
 
 export interface DailyBestEntry {
   score: number;
@@ -153,7 +157,7 @@ export function createDefaultProgression(): Progression {
 }
 
 export function createDefaultHighscores(): HighscoreTable {
-  const table: Partial<Record<ModeId, Partial<Record<MapId, HighscoreEntry>>>> = {};
+  const table: HighscoreTable = {};
   for (const mode of MODE_IDS) table[mode] = {};
   return table;
 }
@@ -237,9 +241,32 @@ const migrateV2ToV3 = (data: RawSave): RawSave => {
   };
 };
 
+/** v3 → v4: the single best entry per mode + map becomes a Top-10 list (entries[0] = old best). */
+const migrateV3ToV4 = (data: RawSave): RawSave => {
+  const { highscores, ...rest } = data;
+  const table = isPlainObject(highscores) ? highscores : {};
+  const next: Record<string, Record<string, unknown>> = {};
+  for (const mode of MODE_IDS) {
+    const maps = isPlainObject(table[mode]) ? table[mode] : {};
+    const lists: Record<string, unknown> = {};
+    for (const mapId of Object.keys(maps)) {
+      lists[mapId] = toEntryList(maps[mapId]);
+    }
+    next[mode] = lists;
+  }
+  return { ...rest, schemaVersion: 4, highscores: next };
+};
+const toEntryList = (value: unknown): Record<string, unknown>[] => {
+  const items: unknown[] = Array.isArray(value) ? value : [value];
+  return items.filter(
+    (item): item is Record<string, unknown> =>
+      isPlainObject(item) && typeof item.score === 'number' && Number.isFinite(item.score),
+  );
+};
 export const MIGRATIONS: readonly Migration[] = [
   { from: 1, to: 2, migrate: migrateV1ToV2 },
   { from: 2, to: 3, migrate: migrateV2ToV3 },
+  { from: 3, to: 4, migrate: migrateV3ToV4 },
 ];
 
 /* ----------------------------------- merge ----------------------------------- */

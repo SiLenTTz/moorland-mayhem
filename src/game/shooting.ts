@@ -182,7 +182,6 @@ export function registerMiss(scene: GameScene, x: number, y: number): void {
   const comboState = scene.combo.miss();
   noteMiss(scene.stats);
   scene.stats.misses += 1;
-  scene.missCount += 1;
   scene.lastMultiplier = comboState.multiplier;
   scene.effects.dustPuff(x, y);
   if (scene.missCount % 3 === 0) scene.effects.floatingText(x, y - 10, quips.miss(scene.fxRng));

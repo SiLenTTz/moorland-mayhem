@@ -43,9 +43,9 @@ const v2Save = (overrides: Record<string, unknown> = {}): Record<string, unknown
   ...overrides,
 });
 
-describe('savegame schema v3: migration', () => {
-  it('is at schema version 3 and writes under the versioned key', () => {
-    expect(SCHEMA_VERSION).toBe(3);
+describe('savegame schema v4: migration', () => {
+  it('is at schema version 4 and writes under the versioned key', () => {
+    expect(SCHEMA_VERSION).toBe(4);
     const storage = new MemoryStorage();
     expect(writeSave(createDefaultSave(), storage)).toBe(true);
     expect(storage.getItem(CURRENT_SAVE_KEY)).not.toBeNull();
@@ -87,8 +87,8 @@ describe('savegame schema v3: migration', () => {
       schemaVersion: 1,
       highscores: { classic: { score: 5, rank: 'D', date: '2025-01-01' } },
     });
-    expect(result.schemaVersion).toBe(3);
-    expect(result.highscores.classic?.nebelmoor?.score).toBe(5);
+    expect(result.schemaVersion).toBe(4);
+    expect(result.highscores.classic?.nebelmoor?.[0]?.score).toBe(5);
     expect(result.progression.level).toBe(1);
   });
 
@@ -135,13 +135,13 @@ describe('savegame schema v3: migration', () => {
         '2026-12-21': 'nope',
       },
     });
-    expect(result.highscores.classic?.nebelmoor?.score).toBe(10);
+    expect(result.highscores.classic?.nebelmoor?.[0]?.score).toBe(10);
     expect(result.highscores.classic?.sturmklippen).toBeUndefined();
     expect(Object.keys(result.dailyBest)).toEqual(['2026-12-22']);
   });
 });
 
-describe('savegame schema v3: round trip', () => {
+describe('savegame schema v4: round trip', () => {
   it('writes and loads the full save unchanged', () => {
     const storage = new MemoryStorage();
     const save = createDefaultSave();
@@ -154,7 +154,7 @@ describe('savegame schema v3: round trip', () => {
     save.stats.eventsSeen.push('thunderstorm');
     save.achievements.firstBlood = { unlockedAt: '2026-12-22T10:00:00.000Z' };
     save.challenges.hits200 = { progress: 150, completedAt: null };
-    save.highscores.classic = { nebelmoor: { score: 1200, rank: 'B', date: '2026-12-22' } };
+    save.highscores.classic = { nebelmoor: [{ score: 1200, rank: 'B', date: '2026-12-22' }] };
     expect(writeSave(save, storage)).toBe(true);
     expect(loadSave(storage)).toEqual(save);
   });
@@ -163,7 +163,7 @@ describe('savegame schema v3: round trip', () => {
     const storage = new MemoryStorage();
     storage.setItem(saveKey(2), JSON.stringify(v2Save()));
     const loaded = loadSave(storage);
-    expect(loaded.schemaVersion).toBe(3);
+    expect(loaded.schemaVersion).toBe(4);
     expect(loaded.progression.coins).toBe(42);
     writeSave(loaded, storage);
     expect(storage.getItem(CURRENT_SAVE_KEY)).not.toBeNull();
@@ -257,7 +257,7 @@ describe('savegame schema v3: folding a round', () => {
     );
     expect(next.challenges.swarm25?.progress).toBe(8);
     expect(next.challenges.hidden10?.progress).toBe(1);
-    expect(next.highscores.classic?.nebelmoor?.score).toBe(2500);
+    expect(next.highscores.classic?.nebelmoor?.[0]?.score).toBe(2500);
 
     // second, worse round: bests stay, counters grow, achievements not re-stamped
     const worse = buildRoundResults(
@@ -265,12 +265,12 @@ describe('savegame schema v3: folding a round', () => {
       {
         mode: 'classic',
         map: 'nebelmoor',
-        previousBest: next.highscores.classic?.nebelmoor ?? null,
+        previousBest: next.highscores.classic?.nebelmoor?.[0] ?? null,
         completed: true,
       },
     );
     const after = applyRoundToSave(next, worse);
-    expect(after.highscores.classic?.nebelmoor?.score).toBe(2500);
+    expect(after.highscores.classic?.nebelmoor?.[0]?.score).toBe(2500);
     expect(after.stats.bestScore).toBe(2500);
     expect(after.stats.hits).toBe(11);
     expect(after.achievements.firstBlood).toEqual(next.achievements.firstBlood);

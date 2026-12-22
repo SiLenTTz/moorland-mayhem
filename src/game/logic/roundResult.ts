@@ -3,6 +3,12 @@ import type { ModeId } from '../../config/modes';
 import type { HighscoreEntry, SaveData } from '../../core/save';
 import { rankProgress, type RankProgress } from './rank';
 import type { EventId } from '../../config/events';
+import {
+  insertHighscore,
+  insertHighscoreEntry,
+  type RoundScoreEntry,
+  type Scored,
+} from './highscores';
 import { propsForMap } from '../../config/props';
 import { evaluateAchievements, markAchievements, updateChallenges } from './achievements';
 import { foldRound } from './cumulativeStats';
@@ -73,6 +79,8 @@ export interface RoundResults extends RoundStats, RankProgress {
   /** 0..1 */
   accuracy: number;
   isHighscore: boolean;
+  /** 1-based place in the mode + map Top-10 (1 = new record), null if not listed. */
+  placement: number | null;
   previousBest: HighscoreEntry | null;
   mode: ModeId;
   map: MapId;
@@ -84,6 +92,8 @@ export interface RoundResultsOptions {
   readonly mode: ModeId;
   readonly map: MapId;
   readonly previousBest?: HighscoreEntry | null;
+  /** Current Top-10 list of the mode + map (enables the real placement). */
+  readonly previousEntries?: readonly HighscoreEntry[] | null;
   readonly date?: string;
   readonly completed?: boolean;
 }
@@ -91,13 +101,24 @@ export interface RoundResultsOptions {
 /** Pure aggregation of a finished round: rank, accuracy and record check. */
 export function buildRoundResults(stats: RoundStats, options: RoundResultsOptions): RoundResults {
   const previousBest = options.previousBest ?? null;
-  const isHighscore = previousBest === null ? stats.score > 0 : stats.score > previousBest.score;
+  const previousEntries = options.previousEntries ?? null;
+  const placement = previousEntries
+    ? insertHighscoreEntry<Scored>(previousEntries, { score: stats.score }).placement
+    : previousBest === null
+      ? stats.score > 0
+        ? 1
+        : null
+      : stats.score > previousBest.score
+        ? 1
+        : null;
+  const isHighscore = placement !== null;
   const accuracy = stats.shots > 0 ? stats.hits / stats.shots : 0;
   return {
     ...stats,
     ...rankProgress(stats.score),
     accuracy,
     isHighscore,
+    placement,
     previousBest,
     mode: options.mode,
     map: options.map,
@@ -106,8 +127,16 @@ export function buildRoundResults(stats: RoundStats, options: RoundResultsOption
   };
 }
 
-export function toHighscoreEntry(results: RoundResults): HighscoreEntry {
-  return { score: results.score, rank: results.rank, date: results.date };
+export function toHighscoreEntry(results: RoundResults): RoundScoreEntry {
+  return {
+    score: results.score,
+    rank: results.rank,
+    date: results.date,
+    hits: results.hits,
+    accuracy: results.accuracy,
+    mode: results.mode,
+    map: results.map,
+  };
 }
 
 /** Returns a new save with the round folded into stats, progression, achievements,
@@ -146,14 +175,5 @@ export function applyRoundToSave(save: SaveData, results: RoundResults): SaveDat
     challenges,
   };
   if (!results.isHighscore) return next;
-  return {
-    ...next,
-    highscores: {
-      ...next.highscores,
-      [results.mode]: {
-        ...next.highscores[results.mode],
-        [results.map]: toHighscoreEntry(results),
-      },
-    },
-  };
+  return insertHighscore(next, toHighscoreEntry(results)).save;
 }

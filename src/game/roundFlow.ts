@@ -2,6 +2,7 @@ import { appEvents } from '../core/events';
 import { t } from '../core/i18n';
 import { loadSave, writeSave } from '../core/save';
 import { type ComboState } from './logic/combo';
+import { bestEntry } from './logic/highscores';
 import { applyRoundToSave, buildRoundResults } from './logic/roundResult';
 import { announceProgress } from './progressToast';
 
@@ -21,10 +22,16 @@ export function finish(scene: GameScene): void {
     ? dailyBest
       ? { ...dailyBest, date: dailyKey }
       : null
-    : (save.highscores[scene.mode]?.[scene.map] ?? null);
+    : bestEntry(save.highscores[scene.mode]?.[scene.map]);
   const results = buildRoundResults(
     { ...scene.stats, durationMs: Math.max(0, scene.elapsedMs) },
-    { mode: scene.mode, map: scene.map, previousBest, completed: true },
+    {
+      mode: scene.mode,
+      map: scene.map,
+      previousBest,
+      previousEntries: dailyKey ? null : (save.highscores[scene.mode]?.[scene.map] ?? null),
+      completed: true,
+    },
   );
   let next = applyRoundToSave(save, results);
   // Daily mode: keep the calendar day record.

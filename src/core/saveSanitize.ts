@@ -7,6 +7,7 @@ import type { MapId } from '../config/maps';
 import type { ModeId } from '../config/modes';
 import type { Rank } from '../config/balancing';
 import { DEFAULT_EQUIPPED } from '../game/logic/progression';
+import { HIGHSCORE_CAP } from '../game/logic/highscores';
 import type { DailyBestEntry, HighscoreEntry, HighscoreTable, SaveData } from './save';
 
 export const stringsOnly = (value: unknown): string[] =>
@@ -47,17 +48,29 @@ export function sanitizeHighscores(value: unknown): HighscoreTable {
   if (!isPlainObject(value)) return out;
   for (const [mode, maps] of Object.entries(value)) {
     if (!isPlainObject(maps)) continue;
-    const table: Partial<Record<MapId, HighscoreEntry>> = {};
-    for (const [map, item] of Object.entries(maps)) {
-      if (!isPlainObject(item)) continue;
-      if (
-        typeof item.score === 'number' &&
-        Number.isFinite(item.score) &&
-        typeof item.rank === 'string' &&
-        typeof item.date === 'string'
-      ) {
-        table[map as MapId] = { score: item.score, rank: item.rank as Rank, date: item.date };
+    const table: Partial<Record<MapId, HighscoreEntry[]>> = {};
+    for (const [map, raw] of Object.entries(maps)) {
+      const items: unknown[] = Array.isArray(raw) ? raw : [raw];
+      const list: HighscoreEntry[] = [];
+      for (const item of items) {
+        if (!isPlainObject(item)) continue;
+        if (
+          typeof item.score === 'number' &&
+          Number.isFinite(item.score) &&
+          typeof item.rank === 'string' &&
+          typeof item.date === 'string'
+        ) {
+          list.push({
+            score: item.score,
+            rank: item.rank as Rank,
+            date: item.date,
+            ...(typeof item.hits === 'number' ? { hits: item.hits } : {}),
+            ...(typeof item.accuracy === 'number' ? { accuracy: item.accuracy } : {}),
+          });
+        }
       }
+      list.sort((a, b) => b.score - a.score);
+      if (list.length > 0) table[map as MapId] = list.slice(0, HIGHSCORE_CAP);
     }
     out[mode as ModeId] = table;
   }

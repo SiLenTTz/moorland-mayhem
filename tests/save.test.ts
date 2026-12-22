@@ -70,9 +70,9 @@ describe('savegame', () => {
     };
     const result = migrate(v1);
     expect(result.schemaVersion).toBe(SCHEMA_VERSION);
-    expect(result.highscores.classic?.nebelmoor?.score).toBe(1234);
-    expect(result.highscores.classic?.nebelmoor?.rank).toBe('B');
-    expect(result.highscores.blitz?.nebelmoor?.score).toBe(10);
+    expect(result.highscores.classic?.nebelmoor?.[0]?.score).toBe(1234);
+    expect(result.highscores.classic?.nebelmoor?.[0]?.rank).toBe('B');
+    expect(result.highscores.blitz?.nebelmoor?.[0]?.score).toBe(10);
     expect(result.highscores.endless).toEqual({});
     expect(result.stats.hits).toBe(3);
     expect(result.stats.shotsFired).toBe(10);
@@ -125,13 +125,13 @@ describe('savegame', () => {
     const storage = new MemoryStorage();
     const save = createDefaultSave();
     save.stats.hits = 9;
-    save.highscores.classic = { nebelmoor: { score: 500, rank: 'C', date: '2026-12-21' } };
+    save.highscores.classic = { nebelmoor: [{ score: 500, rank: 'C', date: '2026-12-21' }] };
     expect(writeSave(save, storage)).toBe(true);
     expect(storage.store.has(CURRENT_SAVE_KEY)).toBe(true);
     expect(storage.store.has(saveKey(SCHEMA_VERSION))).toBe(true);
     const loaded = loadSave(storage);
     expect(loaded.stats.hits).toBe(9);
-    expect(loaded.highscores.classic?.nebelmoor?.score).toBe(500);
+    expect(loaded.highscores.classic?.nebelmoor?.[0]?.score).toBe(500);
     expect(loaded.schemaVersion).toBe(SCHEMA_VERSION);
   });
 

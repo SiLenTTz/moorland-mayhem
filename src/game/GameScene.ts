@@ -1,58 +1,39 @@
-import { shoot, reload as reloadWeapon, spawnTarget } from './shooting';
-import {
-  resume as resumeRound,
-  finish,
-  pause,
-  emitTime,
-  emitCombo,
-  emitAmmo,
-  debugInfo,
-  updateBounds,
-} from './roundFlow';
+import { resume as resumeRound, finish, pause, emitTime, updateBounds } from './roundFlow';
 import * as Phaser from 'phaser';
 import { audio } from '../audio/audio';
 import { HIT_FACTORS, ROUND } from '../config/balancing';
 import { DEFAULT_MAP_ID, mapConfig, type MapConfig, type MapId } from '../config/maps';
-import {
-  comboConfigFor,
-  modeConfig,
-  roundSeed,
-  weaponConfigFor,
-  type ModeConfig,
-  type ModeId,
-} from '../config/modes';
-import { TARGET_TYPES, type TargetTypeId } from '../config/targets';
+import { modeConfig, type ModeConfig, type ModeId } from '../config/modes';
+import { type TargetTypeId } from '../config/targets';
 import { appEvents, type Unsubscribe } from '../core/events';
 import { t } from '../core/i18n';
 import { Rng } from '../core/rng';
-import { getSettings, onSettingsChanged } from '../core/settings';
-import { ChainDirector } from './ChainDirector';
+import { getSettings } from '../core/settings';
+import type { ChainDirector } from './ChainDirector';
 import { Boss } from './Boss';
-import { ensureBossTextures } from '../render/shapes/bosses';
 import { BOSS_BY_ID, type BossId } from '../config/bosses';
-import { computeMusicIntensity } from './logic/intensity';
 import { DifficultyDirector } from './DifficultyDirector';
-import { ensureBirdFrameTextures } from '../render/shapes/birds';
-import { NEUTRAL_ACCURACY, intervalScale } from './logic/difficulty';
 import { SLOWMO_SCALE, SwarmTracker } from './logic/scoring';
-import { SpawnDirector } from './SpawnDirector';
-import { EventDirector, type EventModifiers, type PlannedEvent } from './EventDirector';
-import { MapRenderer } from '../render/MapRenderer';
-import { QUALITY_DENSITY, Weather } from './Weather';
-import { Props } from './Props';
+import type { SpawnDirector } from './SpawnDirector';
+import type { EventDirector} from './EventDirector';
+import { type EventModifiers, type PlannedEvent } from './EventDirector';
+import type { MapRenderer } from '../render/MapRenderer';
+import type { Weather } from './Weather';
+import type { Props } from './Props';
 import { endlessEventDue, endlessPhase } from './logic/endless';
-import { todayDailySeed } from './logic/dailySeed';
-import { Crosshair } from './Crosshair';
-import { DebugOverlay, IS_DEV } from './DebugOverlay';
-import { Effects } from './Effects';
-import { TargetPool } from './TargetPool';
-import { WeaponView } from './WeaponView';
+import type { Crosshair } from './Crosshair';
+import type { DebugOverlay } from './DebugOverlay';
+import type { Effects } from './Effects';
+import type { TargetPool } from './TargetPool';
+import type { WeaponView } from './WeaponView';
 import { Combo } from './logic/combo';
 import { createRoundStats, type GamePhase, type RoundStats } from './logic/roundResult';
-import { spawnIntervalMs, type Bounds } from './logic/spawnRules';
+import { type Bounds } from './logic/spawnRules';
 import { Weapon } from './logic/weapon';
 import { noteBossDefeated, noteEventEnd, noteEventStart } from './logic/roundTrackers';
-import { bindRoundKeys, slowmoAllowed } from './settingsApply';
+import { slowmoAllowed } from './settingsApply';
+import { initScene, setupScene } from './sceneSetup';
+import { updateScene } from './sceneUpdate';
 
 export const GAME_SCENE_KEY = 'Game';
 
@@ -138,247 +119,15 @@ export class GameScene extends Phaser.Scene {
   }
 
   init(data: GameSceneData): void {
-    this.mode = data.mode ?? 'classic';
-    this.map = data.map ?? DEFAULT_MAP_ID;
-    this.modeCfg = modeConfig(this.mode);
-    this.mapCfg = mapConfig(this.map);
-    const now = new Date();
-    const randomSeed = data.seed ?? Date.now() % 2_147_483_647;
-    this.seed = Math.abs(Math.round(roundSeed(this.mode, now, randomSeed))) % 2_147_483_647;
-    this.dailyKey = this.modeCfg.dailySeed ? todayDailySeed(now) : null;
-    this.rng = new Rng(this.seed);
-    this.spawnRng = this.rng.fork('spawn');
-    this.fxRng = this.rng.fork('fx');
-    this.weapon = new Weapon(weaponConfigFor(this.mode));
-    this.combo = new Combo(comboConfigFor(this.mode));
-    this.stats = createRoundStats();
-    this.timeLeftMs = this.roundDurationMs;
-    this.elapsedMs = 0;
-    this.goldenSwarmUntilMs = 0;
-    this.endlessProgress = 0;
-    this.endlessSpawnMult = 1;
-    this.endlessSpeedMult = 1;
-    this.endlessPhaseIndex = -1;
-    this.lastEndlessEventEndMs = 0;
-    this.spawnAccMs = 400;
-    this.hudAccMs = 0;
-    this.hitTimes = [];
-    this.phase = 'running';
-    this.started = false;
-    this.finalAnnounced = false;
-    this.lastAmmo = -1;
-    this.lastReloading = false;
-    this.lastMultiplier = 1;
-    this.missCount = 0;
-    this.unsubscribers = [];
-    this.keys.length = 0;
-    this.pool = null;
-    this.effects = null;
-    this.crosshair = null;
-    this.weaponView = null;
-    this.debug = null;
-    this.fog = null;
-    this.mapRenderer = null;
-    this.weather = null;
-    this.props = null;
-    this.eventDirector = null;
-    this.boss = null;
-    this.chains = null;
-    this.riftActive = false;
-    this.fogBaseAlpha = -1;
-    this.musicAccMs = 0;
+    initScene(this, data);
   }
 
   create(): void {
-    ensureBirdFrameTextures(this);
-    ensureBossTextures(this);
-    this.spawner = new SpawnDirector(this.spawnRng, {
-      spawn: (plan) => spawnTarget(this, plan),
-      counts: () => this.pool?.countsByType() ?? {},
-      bounds: () => this.bounds,
-    });
-    this.eventDirector = new EventDirector(this.rng.fork('events'), this.map, this.roundDurationMs);
-    this.eventDirector.planRound();
-    this.chains = new ChainDirector(this, this.map);
-    this.spawner.weightOverrides = this.mapCfg.weightOverrides;
-    appEvents.emit('map:changed', { mapId: this.map });
-    const width = this.scale.width;
-    const height = this.scale.height;
-    updateBounds(this, width, height);
-    const settings = getSettings();
-    this.mapRenderer = new MapRenderer(this, this.mapCfg, this.rng.fork('scenery'));
-    this.mapRenderer.build(width, height, QUALITY_DENSITY[settings.quality]);
-    this.weather = new Weather(this, this.map, this.mapCfg.weather, width, height);
-    this.weather.applySettings(settings);
-    this.fog = this.weather.mainFog;
-    this.props = new Props(this, this.rng.fork('props'));
-    this.props.build(this.map, width, height);
-    this.effects = new Effects(this);
-    this.pool = new TargetPool(this);
-    this.weaponView = new WeaponView(this);
-    this.crosshair = new Crosshair(this);
-
-    this.input.mouse?.disableContextMenu();
-    this.input.on(Phaser.Input.Events.POINTER_MOVE, (pointer: Phaser.Input.Pointer) =>
-      this.crosshair?.moveTo(pointer.x, pointer.y),
-    );
-    this.input.on(Phaser.Input.Events.POINTER_DOWN, (pointer: Phaser.Input.Pointer) => {
-      if (pointer.button === 2) reloadWeapon(this);
-      else if (pointer.button === 0) shoot(this, pointer.x, pointer.y);
-    });
-
-    const keyboard = this.input.keyboard;
-    if (keyboard) {
-      const bound = bindRoundKeys(keyboard, getSettings(), {
-        reload: () => reloadWeapon(this),
-        pause: () => this.togglePause(),
-      });
-      const pauseAlt = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.P);
-      pauseAlt.on(Phaser.Input.Keyboard.Events.DOWN, () => this.togglePause());
-      this.keys.push(...bound, pauseAlt);
-    }
-
-    this.game.events.on(Phaser.Core.Events.BLUR, this.onBlur);
-    window.addEventListener('blur', this.onBlur);
-    this.scale.on(Phaser.Scale.Events.RESIZE, this.onResize, this);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.shutdown, this);
-    this.unsubscribers.push(onSettingsChanged(() => this.crosshair?.applySettings()));
-    this.unsubscribers.push(
-      onSettingsChanged((next) => this.weather?.applySettings(next.settings)),
-    );
-
-    if (IS_DEV) {
-      this.debug = new DebugOverlay(this, () => debugInfo(this));
-    }
-
-    this.started = true;
-    appEvents.emit('game:state', { state: 'running' });
-    emitTime(this);
-    emitAmmo(this, true);
-    emitCombo(this, this.combo.state);
-    appEvents.emit('game:score', { score: 0, gained: 0 });
+    setupScene(this, );
   }
 
   override update(_time: number, delta: number): void {
-    if (
-      !this.started ||
-      this.phase !== 'running' ||
-      !this.effects ||
-      !this.pool ||
-      !this.crosshair ||
-      !this.weaponView
-    )
-      return;
-    const dtMs = Math.min(Math.max(0, delta), 50);
-    const modifiers = this.eventDirector?.modifiers() ?? null;
-    this.syncRift(modifiers?.slowmo ?? 1);
-    const worldDt = this.effects.beginFrame(dtMs) * this.timeScale(modifiers);
-    this.runEvents(worldDt);
-
-    this.crosshair.update(dtMs);
-
-    this.elapsedMs += worldDt;
-    if (this.modeCfg.endless) {
-      this.runEndless();
-    } else {
-      this.timeLeftMs -= worldDt;
-      if (this.timeLeftMs <= 0 || this.weapon.exhausted) {
-        this.timeLeftMs = Math.max(0, this.timeLeftMs);
-        emitTime(this);
-        finish(this);
-        return;
-      }
-    }
-    const progress = this.progress();
-    if (!this.finalAnnounced && progress >= HIT_FACTORS.finalPhaseStart) {
-      this.finalAnnounced = true;
-      this.effects.bannerText(t(this.modeCfg.endless ? 'game.endless.final' : 'game.final'));
-      this.effects.flash();
-    }
-
-    this.weapon.update(worldDt);
-    if (this.weapon.isReloading !== this.lastReloading) {
-      if (this.weapon.isReloading) audio.reloadStart();
-      else audio.reloadEnd();
-    }
-    this.lastReloading = this.weapon.isReloading;
-    emitAmmo(this, false);
-    this.crosshair.setReload(this.weapon.reloadProgress, this.weapon.isReloading);
-    this.weaponView.update(worldDt, this.weapon.reloadProgress, this.weapon.isReloading);
-
-    this.combo.update(worldDt / Math.max(0.5, modifiers?.comboWindowScale ?? 1));
-    this.pool.update(worldDt, (target) => {
-      if (target.escaped) this.stats.escaped += 1;
-    });
-
-    this.spawnAccMs += worldDt;
-    const spawnMult = Math.max(
-      0.25,
-      (modifiers?.spawnMult ?? 1) * this.modeCfg.spawnMult * this.endlessSpawnMult,
-    );
-    const interval = (spawnIntervalMs(progress) * intervalScale(this.difficulty.value)) / spawnMult;
-    let guard = 0;
-    while (this.spawnAccMs >= interval && guard < 4) {
-      this.spawnAccMs -= interval;
-      this.trySpawn(progress);
-      guard += 1;
-    }
-
-    this.hudAccMs += dtMs;
-    if (this.roundTotalMs === 0) this.roundTotalMs = Math.max(1, this.timeLeftMs);
-    const shots = this.stats.hits + this.missCount;
-    this.difficulty.update(
-      dtMs,
-      {
-        accuracy: shots > 0 ? this.stats.hits / shots : NEUTRAL_ACCURACY,
-        combo: this.combo.state.count,
-        avgReactionMs: this.reactionCount > 0 ? this.reactionSumMs / this.reactionCount : 0,
-        remainingMs: this.timeLeftMs,
-        misses: this.missCount,
-        score: this.stats.score,
-      },
-      this.roundTotalMs,
-    );
-    this.applyEventModifiers(modifiers);
-    this.spawner?.updateWind(dtMs);
-    this.windActive = this.spawner?.windActive ?? false;
-    // Wind on targets: map weather + active event (+ prop gusts); the spawner's own
-    // wind window only counts while no event forces the wind.
-    const weatherWind = this.weather?.windX(this.time.now, modifiers) ?? 0;
-    const timerWind = modifiers?.windActive
-      ? 0
-      : this.windActive
-        ? (this.spawner?.windVector.x ?? 0)
-        : 0;
-    const wind = weatherWind + timerWind;
-    for (const tg of this.pool?.live ?? [])
-      tg.windDrift = wind * (tg.typeId && TARGET_TYPES[tg.typeId].flags.needsWind ? 1 : 0.3);
-    this.weather?.update(dtMs, this.time.now, modifiers);
-    this.mapRenderer?.update(dtMs, this.time.now, wind);
-    this.props?.update(dtMs, this.time.now, wind);
-    if (this.hudAccMs >= 100) {
-      this.hudAccMs = 0;
-      emitTime(this);
-      emitCombo(this, this.combo.state);
-    }
-    this.boss?.update(worldDt);
-    if (this.boss?.isGone) {
-      this.boss.destroy();
-      this.boss = null;
-    }
-    this.chains?.update(this.time.now);
-    this.musicAccMs += dtMs;
-    if (this.musicAccMs >= 500) {
-      this.musicAccMs = 0;
-      const intensity = computeMusicIntensity({
-        progress,
-        comboCount: this.combo.state.count,
-        eventIntensity: modifiers?.musicIntensity ?? null,
-        bossActive: this.boss !== null && this.boss.state === 'active',
-      });
-      audio.setIntensity(this.modeCfg.calmMusic ? Math.min(0.25, intensity) : intensity);
-    }
-    this.debug?.update(dtMs);
+    updateScene(this, _time, delta);
   }
   resume(): void {
     resumeRound(this);
@@ -427,7 +176,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   /** Endless mode: escalating phases + random events every `eventGapMs`. */
-  private runEndless(): void {
+  runEndless(): void {
     const phase = endlessPhase(this.elapsedMs, ROUND.durationMs);
     this.endlessProgress = phase.progress;
     this.endlessSpawnMult = phase.spawnMult;
@@ -454,21 +203,21 @@ export class GameScene extends Phaser.Scene {
 
   /* ---------------------------------- events / boss ---------------------------------- */
 
-  private timeScale(modifiers: EventModifiers | null): number {
+  timeScale(modifiers: EventModifiers | null): number {
     if (!slowmoAllowed(getSettings())) return 1;
     let scale = modifiers?.slowmo ?? 1;
     if (this.slowmoUntil > this.time.now) scale *= SLOWMO_SCALE;
     return Math.min(1, Math.max(0.2, scale));
   }
 
-  private syncRift(eventSlowmo: number): void {
+  syncRift(eventSlowmo: number): void {
     const rift = eventSlowmo < 1;
     if (rift === this.riftActive) return;
     this.riftActive = rift;
     appEvents.emit('game:rift', { active: rift });
   }
 
-  private runEvents(worldDt: number): void {
+  runEvents(worldDt: number): void {
     const director = this.eventDirector;
     if (!director) return;
     const { started, ended } = director.update(worldDt);
@@ -528,7 +277,7 @@ export class GameScene extends Phaser.Scene {
     this.boss.begin();
   }
 
-  private applyEventModifiers(modifiers: EventModifiers | null): void {
+  applyEventModifiers(modifiers: EventModifiers | null): void {
     if (!this.spawner) return;
     const now = this.time.now;
     this.spawner.spawnMult =

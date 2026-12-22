@@ -11,6 +11,7 @@ Grafiken und Sounds werden zur Laufzeit prozedural erzeugt (100 % Code, keine As
 - [Installation](#installation)
 - [Entwicklung](#entwicklung)
 - [Produktionsbuild](#produktionsbuild)
+- [Über Tailscale spielen](#über-tailscale-spielen)
 - [Tests und Codequalität](#tests-und-codequalität)
 - [Steuerung](#steuerung)
 - [Spielprinzip](#spielprinzip)
@@ -66,7 +67,24 @@ npm run preview   # Produktionsbuild lokal ausliefern (Vorschau)
 ```
 
 Der Build ist ein vollständig statisches Paket (`dist/`) und kann auf beliebigem
-statischen Hosting (GitHub Pages, Netlify, nginx, …) abgelegt werden.
+statischem Hosting (GitHub Pages, Netlify, nginx, …) abgelegt werden.
+
+## Über Tailscale spielen
+
+Der Produktionsbuild läuft auf `silenttz-server` als User-Systemd-Service
+(`moorland-mayhem.service`, statisches `dist/` auf `127.0.0.1:5280`) und wird
+über `tailscale serve` nur im Tailnet ausgeliefert:
+
+**https://silenttz-server.tail6d2826.ts.net:5280/**
+
+Deploy nach Änderungen (Build + Service-Restart, danach ist die neue Version live):
+
+```bash
+./scripts/deploy.sh        # oder: npm run deploy
+```
+
+Die Tailscale-Weiterleitung ist dauerhaft eingerichtet (`--bg`) und muss nicht
+erneut gestartet werden; Status prüfen mit `tailscale serve status`.
 
 ## Tests und Codequalität
 

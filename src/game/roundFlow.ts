@@ -50,7 +50,9 @@ export function finish(scene: GameScene): void {
   }
   writeSave(next);
   announceProgress(save, next);
-  scene.time.delayedCall(900, () => appEvents.emit('game:roundEnd', { results }));
+  scene.time.delayedCall(900, () =>
+    appEvents.emit('game:roundEnd', { results, before: save, after: next }),
+  );
 }
 export function pause(scene: GameScene): void {
   if (scene.phase !== 'running') return;

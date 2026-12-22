@@ -1,6 +1,31 @@
 import { appEvents } from '../core/events';
 import { t } from '../core/i18n';
-import { el, View } from './ui';
+import { loadSave, writeSave } from '../core/save';
+import {
+  applyTutorialEvent,
+  currentStep,
+  createTutorialState,
+  shouldShowTutorial,
+  skipTutorial,
+  tutorialProgress,
+  type TutorialEvent,
+  type TutorialState,
+} from '../game/logic/tutorialSteps';
+import { button, el, View } from './ui';
+import { isTouchDevice } from './hudTheme';
+import {
+  ammoTutorialEvents,
+  comboTutorialEvent,
+  markTutorialDone,
+  nextOpenChallenge,
+  phaseTutorialEvent,
+  type AmmoSnapshot,
+} from './tutorialHud';
+
+export interface HudViewOptions {
+  /** Touch devices get an on-screen reload button that calls the scene's reload. */
+  readonly onReload?: () => void;
+}
 
 function formatTime(ms: number): string {
   const total = Math.max(0, Math.ceil(ms / 1000));
@@ -46,8 +71,37 @@ export class HudView extends View {
   private shownScore = 0;
   private targetScore = 0;
   private frame = 0;
+  private readonly tutorialTitle = el('span', { class: 'hud__tutorial-title' });
+  private readonly tutorialText = el('span', { class: 'hud__tutorial-text' });
+  private readonly tutorialFill = el('div', { class: 'hud__tutorial-fill' });
+  private readonly tutorialSkip = button(
+    t('tutorial.skip'),
+    () => this.skipTutorialNow(),
+    'btn btn--secondary btn--small hud__tutorial-skip',
+  );
+  private readonly tutorialToast = el('div', { class: 'hud__tutorial is-hidden' }, [
+    this.tutorialTitle,
+    this.tutorialText,
+    el('div', { class: 'hud__tutorial-bar' }, [this.tutorialFill]),
+    this.tutorialSkip,
+  ]);
+  private readonly challengeText = el('span', { class: 'hud__challenge-text' });
+  private readonly challengeFill = el('div', { class: 'hud__challenge-fill' });
+  private readonly challengeWidget = el('div', { class: 'hud__challenge is-hidden' }, [
+    el('span', { class: 'hud__challenge-kicker', text: t('views.hud.challenge') }),
+    this.challengeText,
+    el('div', { class: 'hud__challenge-bar' }, [this.challengeFill]),
+  ]);
+  private readonly reloadButton = el('button', {
+    class: 'hud__reload-btn is-hidden',
+    text: t('views.hud.reload'),
+    attrs: { type: 'button', 'aria-label': t('views.hud.reload') },
+  });
+  private tutorial: TutorialState | null = null;
+  private lastAmmo: AmmoSnapshot | null = null;
+  private tutorialTimer = 0;
 
-  constructor() {
+  constructor(private readonly options: HudViewOptions = {}) {
     super('div', 'view hud');
   }
 
@@ -91,7 +145,18 @@ export class HudView extends View {
       this.bossBar,
       this.chainToast,
       this.pausedOverlay,
+      this.challengeWidget,
+      this.tutorialToast,
+      this.reloadButton,
     );
+    this.setupTutorialAndChallenge();
+    if (isTouchDevice()) {
+      this.reloadButton.classList.remove('is-hidden');
+      this.reloadButton.addEventListener('click', (event) => {
+        event.stopPropagation();
+        this.options.onReload?.();
+      });
+    }
 
     this.scoreValue.textContent = '0';
     this.timeValue.textContent = formatTime(120_000);
@@ -209,7 +274,78 @@ export class HudView extends View {
       appEvents.on('game:state', ({ state }) => {
         this.root.classList.toggle('hud--paused', state === 'paused');
         this.root.classList.toggle('hud--ended', state === 'ended');
+        this.feedTutorial([phaseTutorialEvent(state)]);
       }),
+    );
+    this.sub(
+      appEvents.on('game:combo', ({ count }) => this.feedTutorial([comboTutorialEvent(count)])),
+    );
+    this.sub(
+      appEvents.on('game:ammo', ({ ammo, reloading }) => {
+        const next: AmmoSnapshot = { ammo, reloading };
+        this.feedTutorial(ammoTutorialEvents(this.lastAmmo, next));
+        this.lastAmmo = next;
+      }),
+    );
+    window.addEventListener('pointermove', this.onFirstMove, { once: true });
+    this.sub(() => window.removeEventListener('pointermove', this.onFirstMove));
+  }
+
+  private readonly onFirstMove = (): void => this.feedTutorial(['moved']);
+
+  /** First round: tutorial toast; always: the next open challenge as a small widget. */
+  private setupTutorialAndChallenge(): void {
+    const save = loadSave();
+    if (shouldShowTutorial(save.stats.roundsPlayed, save.progression.tutorialDone)) {
+      this.tutorial = createTutorialState();
+      this.renderTutorialStep();
+      this.tutorialToast.classList.remove('is-hidden');
+    }
+    const open = nextOpenChallenge(save.challenges);
+    if (!open) return;
+    this.challengeText.textContent = t(open.def.nameKey);
+    const percent =
+      open.def.goal > 0 ? Math.min(100, Math.round((open.progress / open.def.goal) * 100)) : 100;
+    this.challengeFill.style.width = `${percent}%`;
+    this.challengeWidget.classList.remove('is-hidden');
+  }
+
+  private feedTutorial(events: readonly (TutorialEvent | null)[]): void {
+    if (!this.tutorial || this.tutorial.done) return;
+    let next = this.tutorial;
+    for (const event of events) if (event) next = applyTutorialEvent(next, event);
+    if (next === this.tutorial) return;
+    this.tutorial = next;
+    if (next.done) this.finishTutorial();
+    else this.renderTutorialStep();
+  }
+
+  private renderTutorialStep(): void {
+    const step = this.tutorial ? currentStep(this.tutorial) : null;
+    if (!step || !this.tutorial) return;
+    this.tutorialTitle.textContent = t(step.titleKey);
+    this.tutorialText.textContent = t(step.textKey);
+    this.tutorialFill.style.width = `${Math.round(tutorialProgress(this.tutorial) * 100)}%`;
+    this.tutorialSkip.classList.remove('is-hidden');
+  }
+
+  private skipTutorialNow(): void {
+    if (!this.tutorial || this.tutorial.done) return;
+    this.tutorial = skipTutorial(this.tutorial);
+    this.finishTutorial();
+  }
+
+  /** Persists `tutorialDone` so the first-round tutorial never shows again. */
+  private finishTutorial(): void {
+    writeSave(markTutorialDone(loadSave()));
+    this.tutorialTitle.textContent = t('tutorial.done');
+    this.tutorialText.textContent = '';
+    this.tutorialFill.style.width = '100%';
+    this.tutorialSkip.classList.add('is-hidden');
+    window.clearTimeout(this.tutorialTimer);
+    this.tutorialTimer = window.setTimeout(
+      () => this.tutorialToast.classList.add('is-hidden'),
+      2_600,
     );
   }
 
@@ -240,6 +376,7 @@ export class HudView extends View {
     window.clearTimeout(this.bannerTimer);
     window.clearTimeout(this.chainTimer);
     window.clearTimeout(this.bossHideTimer);
+    window.clearTimeout(this.tutorialTimer);
     return super.detach();
   }
 }

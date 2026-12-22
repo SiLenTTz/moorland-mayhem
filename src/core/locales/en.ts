@@ -1,6 +1,7 @@
 /** English UI texts. Must cover every key of the German base dictionary (enforced by type). */
 import type { TranslationKey } from '../i18n';
 import { META_EN } from './meta';
+import { VIEWS_EN } from './views';
 
 export const en: Record<TranslationKey, string> = {
   'app.title': 'Moorland Mayhem – Featherstorm',
@@ -378,4 +379,5 @@ export const en: Record<TranslationKey, string> = {
   'tutorial.skip': 'Skip tutorial',
   'tutorial.done': 'Tutorial finished – have fun!',
   ...META_EN,
+  ...VIEWS_EN,
 };

@@ -11,14 +11,22 @@ import { DEFAULT_MODE_ID, MODE_LIST, type ModeId } from './config/modes';
 import { appEvents } from './core/events';
 import { getLanguage, initLanguage, onLanguageChanged, t } from './core/i18n';
 import { loadSave, saveStore } from './core/save';
-import { initSettings, onSettingsChanged } from './core/settings';
+import { initSettings, onSettingsChanged, updateSettings } from './core/settings';
 import { GAME_SCENE_KEY, GameScene } from './game/GameScene';
-import type { RoundResults } from './game/logic/roundResult';
 import { todayDailySeed } from './game/logic/dailySeed';
 import { bestScoreForMode } from './game/logic/highscores';
 import { BootScene } from './game/scenes/BootScene';
+import { reload as reloadWeapon } from './game/shooting';
 import { MAP_PALETTES, UI_PALETTE } from './render/palette';
+import { AchievementsView } from './ui/AchievementsView';
+import { CreditsView } from './ui/CreditsView';
+import { HighscoreView } from './ui/HighscoreView';
+import { HowToView } from './ui/HowToView';
+import { ProgressView } from './ui/ProgressView';
+import { SettingsView } from './ui/SettingsView';
+import { StatsView } from './ui/StatsView';
 import { HudView } from './ui/HudView';
+import { applyHudTheme } from './ui/hudTheme';
 import { MapSelectView, type MapCard } from './ui/MapSelectView';
 import { MenuView } from './ui/MenuView';
 import { ModeSelectView, type ModeCard } from './ui/ModeSelectView';
@@ -76,6 +84,7 @@ const game = new Phaser.Game({
 let selectedMode: ModeId = DEFAULT_MODE_ID;
 let selectedMap: MapId = DEFAULT_MAP_ID;
 const uiLayer = getUiLayer();
+applyHudTheme(uiLayer, loadSave().progression.equipped.hudTheme);
 let overlay: View | null = null;
 let hud: HudView | null = null;
 let pauseView: PauseView | null = null;
@@ -107,7 +116,7 @@ function startRound(): void {
   void closePause();
   void closeOverlay();
   if (hud) void hud.destroy();
-  hud = new HudView();
+  hud = new HudView({ onReload: () => reloadWeapon(gameScene()) });
   hud.attach(uiLayer);
   appEvents.emit('map:changed', { mapId: selectedMap });
   game.scene.start(GAME_SCENE_KEY, { mode: selectedMode, map: selectedMap });
@@ -120,7 +129,21 @@ function showMenu(): void {
     void hud.destroy();
     hud = null;
   }
-  void showOverlay(new MenuView({ onStart: showModeSelect, onBack: showTitle }));
+  const showMeta = (create: (onBack: () => void) => View): void =>
+    void showOverlay(create(showMenu));
+  void showOverlay(
+    new MenuView({
+      onStart: showModeSelect,
+      onBack: showTitle,
+      onHowTo: () => showMeta((back) => new HowToView({ onBack: back })),
+      onSettings: () => showMeta((back) => new SettingsView({ onBack: back })),
+      onHighscores: () => showMeta((back) => new HighscoreView({ onBack: back })),
+      onStats: () => showMeta((back) => new StatsView({ onBack: back })),
+      onProgress: () => showMeta((back) => new ProgressView({ onBack: back })),
+      onAchievements: () => showMeta((back) => new AchievementsView({ onBack: back })),
+      onCredits: () => showMeta((back) => new CreditsView({ onBack: back })),
+    }),
+  );
 }
 
 function showModeSelect(): void {
@@ -139,6 +162,7 @@ function showModeSelect(): void {
         showMapSelect();
       },
       onBack: showMenu,
+      progress: save.progression,
     }),
   );
 }
@@ -157,6 +181,7 @@ function showMapSelect(): void {
         startRound();
       },
       onBack: showModeSelect,
+      progress: save.progression,
     }),
   );
 }
@@ -177,31 +202,62 @@ function showTitle(): void {
       onStart: showMenu,
       bestScore: best?.score,
       bestRank: best?.rank,
+      onFullscreen: toggleFullscreen,
     }),
   );
 }
 
 appEvents.on('game:booted', () => showTitle());
 
-appEvents.on('game:roundEnd', ({ results }: { results: RoundResults }) => {
+appEvents.on('game:roundEnd', ({ results, before, after }) => {
   if (hud) {
     void hud.destroy();
     hud = null;
   }
   void closePause();
-  void showOverlay(new ResultsView({ results, onAgain: startRound, onMenu: showMenu }));
+  void showOverlay(
+    new ResultsView({
+      results,
+      before,
+      after,
+      onAgain: startRound,
+      onMenu: showMenu,
+      onProgress: () => void showOverlay(new ProgressView({ onBack: showMenu })),
+    }),
+  );
 });
 
+/** Pause overlay (re-opened after the settings were closed – the round stays paused). */
+function openPause(): void {
+  if (pauseView) return;
+  pauseView = new PauseView({
+    onResume: () => gameScene().resume(),
+    onRestart: () => startRound(),
+    onMenu: () => showMenu(),
+    onFinish: selectedMode === 'endless' ? () => gameScene().endRound() : undefined,
+    onSettings: () => {
+      void closePause().then(() =>
+        showOverlay(
+          new SettingsView({
+            onBack: () => {
+              void closeOverlay().then(openPause);
+            },
+          }),
+        ),
+      );
+    },
+  });
+  pauseView.attach(uiLayer);
+}
+function toggleFullscreen(): void {
+  const active = document.fullscreenElement !== null;
+  if (active) void document.exitFullscreen().catch(() => undefined);
+  else void document.documentElement.requestFullscreen().catch(() => undefined);
+  updateSettings({ fullscreen: !active });
+}
 appEvents.on('game:state', ({ state }) => {
   if (state === 'paused') {
-    if (pauseView) return;
-    pauseView = new PauseView({
-      onResume: () => gameScene().resume(),
-      onRestart: () => startRound(),
-      onMenu: () => showMenu(),
-      onFinish: selectedMode === 'endless' ? () => gameScene().endRound() : undefined,
-    });
-    pauseView.attach(uiLayer);
+    openPause();
     return;
   }
   void closePause();

@@ -1,7 +1,10 @@
 import { audio } from '../audio/audio';
 import type { ModeConfig, ModeId } from '../config/modes';
 import { t } from '../core/i18n';
+import type { Progression } from '../core/save';
 import { button, el, type ElChild, View } from './ui';
+import { lockInfo, requiredLevelForMode } from './unlocks';
+import { lockBadge } from './widgets';
 
 export interface ModeCard {
   readonly config: ModeConfig;
@@ -15,9 +18,11 @@ export interface ModeSelectViewOptions {
   readonly dailyBest: number | null;
   readonly onSelect: (mode: ModeId) => void;
   readonly onBack: () => void;
+  /** Player progression – locked cards need `level` and are not clickable. */
+  readonly progress: Progression;
 }
 
-/** Mode selection: six cards with name, short description, best value; daily shows today's record. */
+/** Mode selection: six cards with name, short description, best value; daily shows today's record; locked cards show a lock badge. */
 export class ModeSelectView extends View {
   constructor(private readonly options: ModeSelectViewOptions) {
     super('section', 'view select-view mode-select');
@@ -38,10 +43,15 @@ export class ModeSelectView extends View {
 
   private card(entry: ModeCard): HTMLButtonElement {
     const { config } = entry;
+    const lock = lockInfo(this.options.progress, requiredLevelForMode(config.id));
     const children: ElChild[] = [
       el('span', { class: 'card__title', text: t(config.nameKey) }),
       el('span', { class: 'card__desc', text: t(config.descKey) }),
     ];
+    if (lock.locked) {
+      children.push(lockBadge(lock.level));
+      return this.cardNode(children, lock.locked, config.id);
+    }
     if (config.dailySeed) {
       children.push(
         el('span', {
@@ -61,13 +71,24 @@ export class ModeSelectView extends View {
         el('span', { class: 'card__best card__best--empty', text: t('select.noBest') }),
       );
     }
-    const node = el('button', { class: 'card mode-card', attrs: { type: 'button' } }, children);
+    return this.cardNode(children, false, config.id);
+  }
+
+  private cardNode(children: ElChild[], locked: boolean, modeId: ModeId): HTMLButtonElement {
+    const attrs: Record<string, string> = { type: 'button' };
+    if (locked) attrs['aria-disabled'] = 'true';
+    const node = el(
+      'button',
+      { class: `card mode-card${locked ? ' is-locked' : ''}`, attrs },
+      children,
+    );
     node.addEventListener('click', () => {
+      if (locked) return;
       audio.uiClick();
-      this.options.onSelect(config.id);
+      this.options.onSelect(modeId);
     });
     node.addEventListener('pointerenter', () => audio.uiHover());
-    if (config.id === 'daily' && this.options.dailyBest !== null) node.classList.add('card--done');
+    if (modeId === 'daily' && this.options.dailyBest !== null) node.classList.add('card--done');
     return node;
   }
 }

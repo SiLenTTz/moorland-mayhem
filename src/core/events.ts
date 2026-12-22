@@ -54,7 +54,7 @@ export type AppEvents = {
   };
   'game:ammo': { ammo: number; magazineSize: number; reloading: boolean; reloadProgress: number };
   'game:comboMilestone': { count: number; multiplier: number };
-  'game:roundEnd': { results: RoundResults };
+  'game:roundEnd': { results: RoundResults; before: SaveData; after: SaveData };
   'game:event': GameEventPayload;
   'game:boss': GameBossPayload;
   'game:rift': { active: boolean };

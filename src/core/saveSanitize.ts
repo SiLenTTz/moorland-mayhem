@@ -97,6 +97,7 @@ export function sanitizeSave(save: SaveData): SaveData {
     },
     progression: {
       ...save.progression,
+      tutorialDone: save.progression.tutorialDone === true,
       unlockedIds: stringsOnly(save.progression.unlockedIds),
       badges: stringsOnly(save.progression.badges),
       equipped: {

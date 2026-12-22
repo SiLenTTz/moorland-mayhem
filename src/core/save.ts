@@ -89,6 +89,8 @@ export interface Progression {
   equipped: EquippedCosmetics;
   /** Subset of unlockedIds with kind 'badge'. */
   badges: string[];
+  /** First-round tutorial finished (or skipped) – never shown again. */
+  tutorialDone: boolean;
 }
 
 export interface AchievementState {
@@ -153,6 +155,7 @@ export function createDefaultProgression(): Progression {
     unlockedIds: [],
     equipped: { ...DEFAULT_EQUIPPED },
     badges: [],
+    tutorialDone: false,
   };
 }
 

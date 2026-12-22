@@ -206,6 +206,7 @@ export function applyRoundResult(
       unlockedIds: [...progress.unlockedIds, ...newUnlocks.map((unlock) => unlock.id)],
       equipped: { ...progress.equipped },
       badges: [...progress.badges, ...newBadges.filter((id) => !badgeSet.has(id))],
+      tutorialDone: progress.tutorialDone,
     },
   };
 }

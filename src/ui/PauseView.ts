@@ -7,6 +7,8 @@ export interface PauseViewOptions {
   readonly onMenu: () => void;
   /** Endless mode: end the round via pause and show the results. */
   readonly onFinish?: () => void;
+  /** Open the settings while the round stays paused. */
+  readonly onSettings?: () => void;
 }
 
 /** Pause overlay: resume, restart, (end endless round), back to menu. */
@@ -23,6 +25,10 @@ export class PauseView extends View {
     if (this.options.onFinish)
       actions.push(
         button(t('pause.finish'), () => this.options.onFinish?.(), 'btn btn--secondary'),
+      );
+    if (this.options.onSettings)
+      actions.push(
+        button(t('views.pause.settings'), () => this.options.onSettings?.(), 'btn btn--secondary'),
       );
     actions.push(button(t('pause.menu'), () => this.options.onMenu(), 'btn btn--ghost'));
     const panel = el('div', { class: 'panel pause-panel' }, [

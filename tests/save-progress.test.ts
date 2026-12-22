@@ -73,6 +73,7 @@ describe('savegame schema v4: migration', () => {
       unlockedIds: ['crosshair:ring'],
       equipped: DEFAULT_EQUIPPED,
       badges: [],
+      tutorialDone: false,
     });
     expect(result.stats.shotsFired).toBe(10);
     expect(result.stats.hits).toBe(8);

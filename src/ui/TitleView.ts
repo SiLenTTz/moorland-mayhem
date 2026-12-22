@@ -6,6 +6,8 @@ export interface TitleViewOptions {
   readonly onStart: () => void;
   readonly bestScore?: number;
   readonly bestRank?: Rank | null;
+  /** Toggle browser fullscreen (omitted when the browser cannot do fullscreen). */
+  readonly onFullscreen?: () => void;
 }
 
 /** Animated title screen (CSS keyframes): floating title, drifting feathers, start + short guide. */
@@ -42,9 +44,19 @@ export class TitleView extends View {
     ]);
     this.guide.append(guidePanel);
 
+    const fullscreenButton = this.options.onFullscreen
+      ? button(
+          document.fullscreenElement
+            ? t('views.title.fullscreenExit')
+            : t('views.title.fullscreen'),
+          () => this.options.onFullscreen?.(),
+          'btn btn--secondary btn--icon',
+        )
+      : null;
     const startRow = el('div', { class: 'title-actions' }, [
       button(t('title.start'), () => this.options.onStart(), 'btn btn--primary btn--large'),
       button(t('title.instructions'), () => this.toggleGuide(), 'btn btn--secondary'),
+      fullscreenButton,
     ]);
 
     const card = el('div', { class: 'title-card' }, [

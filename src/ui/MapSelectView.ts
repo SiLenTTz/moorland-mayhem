@@ -1,7 +1,10 @@
 import { audio } from '../audio/audio';
 import type { MapConfig, MapId } from '../config/maps';
 import { t } from '../core/i18n';
+import type { Progression } from '../core/save';
 import { button, el, type ElChild, View } from './ui';
+import { lockInfo, requiredLevelForMap } from './unlocks';
+import { lockBadge } from './widgets';
 
 export interface MapCard {
   readonly config: MapConfig;
@@ -13,6 +16,8 @@ export interface MapSelectViewOptions {
   readonly maps: readonly MapCard[];
   readonly onSelect: (map: MapId) => void;
   readonly onBack: () => void;
+  /** Player progression – locked maps show a lock badge and are not clickable. */
+  readonly progress: Progression;
 }
 
 /** Map selection: three cards with name, description and best value for the chosen mode. */
@@ -41,13 +46,23 @@ export class MapSelectView extends View {
       el('span', { class: 'card__title', text: t(config.nameKey) }),
       el('span', { class: 'card__desc', text: t(config.descKey) }),
     ];
+    const lock = lockInfo(this.options.progress, requiredLevelForMap(config.id));
     children.push(
-      entry.best !== null
-        ? el('span', { class: 'card__best', text: t('select.best', { score: entry.best }) })
-        : el('span', { class: 'card__best card__best--empty', text: t('select.noBest') }),
+      lock.locked
+        ? lockBadge(lock.level)
+        : entry.best !== null
+          ? el('span', { class: 'card__best', text: t('select.best', { score: entry.best }) })
+          : el('span', { class: 'card__best card__best--empty', text: t('select.noBest') }),
     );
-    const node = el('button', { class: 'card map-card', attrs: { type: 'button' } }, children);
+    const attrs: Record<string, string> = { type: 'button' };
+    if (lock.locked) attrs['aria-disabled'] = 'true';
+    const node = el(
+      'button',
+      { class: `card map-card${lock.locked ? ' is-locked' : ''}`, attrs },
+      children,
+    );
     node.addEventListener('click', () => {
+      if (lock.locked) return;
       audio.uiClick();
       this.options.onSelect(config.id);
     });

@@ -1,5 +1,6 @@
 /** German UI texts (base dictionary – defines the key set). */
 import { META_DE } from './meta';
+import { VIEWS_DE } from './views';
 
 export const de = {
   'app.title': 'Moorland Mayhem – Featherstorm',
@@ -378,4 +379,5 @@ export const de = {
   'tutorial.skip': 'Tutorial überspringen',
   'tutorial.done': 'Tutorial abgeschlossen – viel Spaß!',
   ...META_DE,
+  ...VIEWS_DE,
 } as const;

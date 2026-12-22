@@ -285,7 +285,7 @@ Produktionsbuild nicht vorhanden (`import.meta.env.DEV`).
 
 „Moorland Mayhem – Featherstorm“ wurde von lokalen KI-Agenten gebaut (Hermes Agent + Subagenten auf glm-5.4 via z.ai) – in fünf Phasen nach der Spezifikation von Jan Pfrommer, jede Phase mit Tests und Browser-E2E verifiziert. Das Spiel wird als Community-Showcase beim **[Local-AI AMD Benchmark](https://github.com/KaiFelixBennett/local-ai-amd-benchmark)** eingereicht.
 
-- Showcase-Pull-Request: _wird nachgetragen_
+- Showcase-Pull-Request: https://github.com/KaiFelixBennett/local-ai-amd-benchmark/pull/18
 - Kein Benchmark-Run: Es gibt kein Server-Log und keine Geschwindigkeitsmessung, der Eintrag enthält deshalb keine Benchmark-Zahlen.
 
 ## Lizenz

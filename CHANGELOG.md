@@ -6,8 +6,6 @@ Alle nennenswerten Änderungen an „Moorland Mayhem – Featherstorm“. Die Ei
 
 ### Phase 1 – Fundament + spielbarer Kern (2026-12-21)
 - `0a43c9d` docs(deploy): tailscale serve + user systemd service
-- `eea40d4` docs: changelog, license, plan log
-- `902018b` docs: link benchmark showcase pull request
 - `956c64d` feat(core): Scaffold, Konfiguration, RNG, Save, i18n, Audio, Tests
 - `44d42b7` feat(game): spielbarer Kern-Loop
 
@@ -33,7 +31,8 @@ Alle nennenswerten Änderungen an „Moorland Mayhem – Featherstorm“. Die Ei
 - `c2b4c78` refactor(game): GameScene in Setup-/Update-Module aufgeteilt
 
 ### Doku & Publikation (2026-12-22)
-- `CHANGELOG.md` neu, `LICENSE` (MIT), README-Abschnitte „Lizenz“ und „Benchmark-Showcase“, Status-Log in `docs/PLAN.md` ergänzt
+- `eea40d4` changelog, license, plan log – `CHANGELOG.md` neu, `LICENSE` (MIT), README-Abschnitte „Lizenz“ und „Benchmark-Showcase“, Status-Log in `docs/PLAN.md` ergänzt
+- `902018b` link benchmark showcase pull request – Showcase-Pull-Request-URL im README nachgetragen
 - Veröffentlichung als `SiLenTTz/moorland-mayhem`; Showcase-Eintrag beim [Local-AI AMD Benchmark](https://github.com/KaiFelixBennett/local-ai-amd-benchmark) per Pull-Request
 
 ## Bekannte Einschränkungen

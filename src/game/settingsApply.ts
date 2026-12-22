@@ -96,7 +96,8 @@ export function keyCodeForBinding(code: string): number | null {
   if (/^Digit[0-9]$/.test(code)) return code.charCodeAt(5);
   if (/^Numpad[0-9]$/.test(code)) return 96 + Number(code.charAt(6));
   const fn = /^F([1-9]|1[0-2])$/.exec(code);
-  if (fn) return Number(fn[1]) === 1 ? 111 : 112 + Number(fn[1]);
+  // Phaser KeyCodes: F1 = 112 … F12 = 123.
+  if (fn) return 111 + Number(fn[1]);
   return NAMED_KEY_CODES[code] ?? null;
 }
 
@@ -109,8 +110,9 @@ export interface RoundKeyHandlers {
   pause: () => void;
 }
 
-/** Event Phaser `Key` objects emit on key down (Phaser.Input.Keyboard.Events.DOWN). */
-export const KEY_DOWN_EVENT = 'keydown';
+/** Event Phaser `Key` objects emit on key down. This is Phaser's `Events.DOWN`
+ * constant ('down') – NOT 'keydown', which is the KeyboardPlugin's DOM-level event. */
+export const KEY_DOWN_EVENT = 'down';
 
 /** Binds reload + pause to the configured keybindings; unknown codes are skipped. */
 export function bindRoundKeys<K extends KeyLike>(

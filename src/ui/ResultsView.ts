@@ -56,12 +56,13 @@ export class ResultsView extends View {
         el('span', { class: 'rank-badge__value', text: r.rank }),
       ],
     );
-    const bestLine = r.isHighscore
-      ? el('p', { class: 'results__best results__best--record', text: t('results.newRecord') })
-      : el('p', {
-          class: 'results__best',
-          text: `${t('results.best')}: ${formatNumber(r.previousBest?.score ?? 0)} ${r.previousBest?.rank ?? ''}`.trim(),
-        });
+    const bestLine =
+      r.placement === 1
+        ? el('p', { class: 'results__best results__best--record', text: t('results.newRecord') })
+        : el('p', {
+            class: 'results__best',
+            text: `${t('results.best')}: ${formatNumber(r.previousBest?.score ?? 0)} ${r.previousBest?.rank ?? ''}`.trim(),
+          });
     const nextLine =
       r.nextThreshold !== null && r.next
         ? el('p', {

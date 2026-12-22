@@ -57,9 +57,24 @@ export class Weapon {
     return this.reloadsStarted;
   }
 
+  /** Shots left before the round's total ammo (`maxShots`) is used up; null = unlimited. */
+  get shotsLeft(): number | null {
+    const max = this.config.maxShots;
+    return max === undefined ? null : Math.max(0, max - this.shotsFired);
+  }
+
+  /** All shots of a limited round are fired (precision mode). */
+  get exhausted(): boolean {
+    return this.shotsLeft === 0;
+  }
+
   /** Fires one shot. Returns false while reloading or when the magazine is empty (triggers auto-reload). */
   fire(): boolean {
     if (this.state === 'reloading') return false;
+    if (this.exhausted) {
+      this.state = 'empty';
+      return false;
+    }
     if (this.ammo <= 0) {
       this.state = 'empty';
       if (this.config.autoReloadOnEmpty) this.startReload();
@@ -78,6 +93,7 @@ export class Weapon {
   startReload(): boolean {
     if (this.state === 'reloading') return false;
     if (this.ammo >= this.magazineSize) return false;
+    if (this.exhausted) return false;
     this.state = 'reloading';
     this.reloadElapsedMs = 0;
     this.reloadsStarted += 1;

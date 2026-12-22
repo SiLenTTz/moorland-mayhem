@@ -49,6 +49,12 @@ export function shoot(scene: GameScene, x: number, y: number): void {
 
   const hit = findHit(scene, x, y);
   if (!hit) {
+    // No bird hit → an interactive prop may react (counts as hit, never as miss).
+    const prop = scene.props?.hitTest(x, y) ?? null;
+    if (prop && scene.props) {
+      if (scene.props.trigger(prop, x, y)) scene.stats.hits += 1;
+      return;
+    }
     registerMiss(scene, x, y);
     return;
   }

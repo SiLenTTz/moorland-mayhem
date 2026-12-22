@@ -43,7 +43,7 @@ export type AppEvents = {
   'save:written': { save: SaveData };
   'game:booted': Record<string, never>;
   'game:state': { state: GamePhase };
-  'game:time': { remainingMs: number; totalMs: number };
+  'game:time': { remainingMs: number; totalMs: number; endless?: boolean };
   'game:score': { score: number; gained: number };
   'game:combo': {
     count: number;

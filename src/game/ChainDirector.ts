@@ -86,9 +86,10 @@ export class ChainDirector {
       scene.effects?.scorePopup(cx, cy, `+${points}`, true);
     }
     if (fx.spawn) {
-      const progress = 1 - scene.timeLeftMs / Math.max(1, scene.roundTotalMs || 120_000);
+      const progress = scene.progress();
       for (let i = 0; i < fx.spawn; i += 1) scene.trySpawn(progress);
     }
+    if (fx.goldenSwarm) scene.startGoldenSwarm(now + 8_000);
     if (fx.slowmoMs) scene.slowmoUntil = Math.max(scene.slowmoUntil, now + fx.slowmoMs);
     if (fx.bonusTimeMs) {
       scene.timeLeftMs += fx.bonusTimeMs;

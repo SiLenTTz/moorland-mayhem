@@ -44,6 +44,9 @@ const EVENT_AMBIENCE_MAP: Readonly<Record<EventAmbience, MapId>> = {
 };
 
 export const MAX_VOICES = 24;
+
+/** Sound family of an interactive prop hit (see `audio.prop`). */
+export type PropSound = 'bell' | 'splash' | 'clang' | 'creak' | 'chime' | 'thud';
 const UNLOCK_EVENTS: readonly (keyof WindowEventMap)[] = ['pointerdown', 'keydown'];
 
 type AudioContextCtor = typeof AudioContext;
@@ -210,6 +213,28 @@ class AudioManager {
   }
   bell(): void {
     this.play(playBell);
+  }
+  /** Interactive prop hit – mapped onto the existing synth kit per sound family. */
+  prop(sound: PropSound): void {
+    switch (sound) {
+      case 'bell':
+        this.bell();
+        return;
+      case 'splash':
+        this.hit();
+        return;
+      case 'clang':
+        this.emptyClick();
+        return;
+      case 'creak':
+        this.reloadStart();
+        return;
+      case 'chime':
+        this.perfectHit();
+        return;
+      default:
+        this.comboMilestone(1);
+    }
   }
   /** Swap the ambience layer while an event runs (null restores the map profile). */
   setEventAmbience(kind: EventAmbience | null): void {

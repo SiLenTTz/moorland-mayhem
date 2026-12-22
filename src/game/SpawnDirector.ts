@@ -41,6 +41,8 @@ export class SpawnDirector {
   spawnMult = 1;
   speedMult = 1;
   bonusTypes: readonly TargetTypeId[] = [];
+  /** Map-exclusive target variants (see `MapConfig.weightOverrides`). */
+  weightOverrides: Readonly<Partial<Record<TargetTypeId, number>>> = {};
   private windOverride: { x: number; y: number } | null = null;
   private windTimerMs = WIND_FIRST_DELAY_MS;
   private accMs = 0;
@@ -119,7 +121,10 @@ export class SpawnDirector {
     const counts = this.host.counts();
     let typeId = this.pickBonusType(counts);
     if (!typeId)
-      typeId = pickTargetType(this.rng, progress, counts, { windActive: this.windActive });
+      typeId = pickTargetType(this.rng, progress, counts, {
+        windActive: this.windActive,
+        weightOverrides: this.weightOverrides,
+      });
     if (!typeId) return;
     const type = TARGET_TYPES[typeId];
     const size = formationSize(type, this.rng);

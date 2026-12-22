@@ -69,8 +69,27 @@ export const BALANCING = {
   pools: POOLS,
 } as const;
 
-export type WeaponConfig = typeof WEAPON;
-export type ComboConfig = typeof COMBO;
+/** Weapon tuning (modes may override auto reload + total ammo, see `weaponConfigFor`). */
+export interface WeaponConfig {
+  readonly magazineSize: number;
+  readonly reloadTimeMs: number;
+  /** Empty magazine reloads automatically. */
+  readonly autoReloadOnEmpty: boolean;
+  /** Total shots per round (precision mode); undefined = unlimited. */
+  readonly maxShots?: number;
+}
+
+/** Combo tuning (modes may shorten the window, speed up the multiplier, keep combos on miss). */
+export interface ComboConfig {
+  /** Time window in which the next hit keeps the combo alive. */
+  readonly comboWindowMs: number;
+  /** Time without hits after which the combo starts decaying. */
+  readonly comboDecayMs: number;
+  /** Hits per multiplier stage (default `COMBO_STEP`). */
+  readonly step?: number;
+  /** Misses do not reduce the combo (zen). */
+  readonly keepOnMiss?: boolean;
+}
 export type ScoringConfig = typeof SCORING;
 export type DifficultyConfig = typeof DIFFICULTY;
 export type RoundConfig = typeof ROUND;

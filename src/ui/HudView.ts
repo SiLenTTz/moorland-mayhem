@@ -129,11 +129,12 @@ export class HudView extends View {
       }),
     );
     this.sub(
-      appEvents.on('game:time', ({ remainingMs }) => {
-        this.finalHint.classList.toggle('is-visible', remainingMs <= 15_000);
+      appEvents.on('game:time', ({ remainingMs, endless }) => {
+        this.root.classList.toggle('is-endless', endless === true);
+        this.finalHint.classList.toggle('is-visible', endless !== true && remainingMs <= 15_000);
         this.root
           .querySelector('.hud__box--time')
-          ?.classList.toggle('is-low', remainingMs <= 10_000);
+          ?.classList.toggle('is-low', endless !== true && remainingMs <= 10_000);
       }),
     );
     this.sub(

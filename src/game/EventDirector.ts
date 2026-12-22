@@ -141,6 +141,31 @@ export class EventDirector {
     return plan;
   }
 
+  /**
+   * Endless mode: appends one random event (any phase, this map, no boss) starting at
+   * `startMs` (must be after every planned event). Deterministic via the director rng.
+   */
+  planEndlessEvent(startMs: number): PlannedEvent | null {
+    const last = this.plan[this.plan.length - 1];
+    if (last && startMs < last.startMs) return null;
+    const candidates = EVENTS.filter(
+      (event) => event.maps.includes(this.mapId) && event.id !== 'bossArrival',
+    );
+    if (candidates.length === 0) return null;
+    const config = pickWeighted(candidates, this.rng.nextFloat());
+    const windSign: 1 | -1 = this.rng.chance(0.5) ? 1 : -1;
+    const planned: PlannedEvent = {
+      id: config.id,
+      config,
+      startMs,
+      endMs: startMs + config.durationMs,
+      windSign,
+      bossId: null,
+    };
+    this.plan = [...this.plan, planned];
+    return planned;
+  }
+
   /** Advance round time; returns events that started / ended in this tick. */
   update(dtMs: number): EventUpdate {
     const started: PlannedEvent[] = [];

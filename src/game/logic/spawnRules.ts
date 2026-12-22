@@ -86,6 +86,8 @@ function typeAllowed(
 export interface SpawnContext {
   /** Sturmvogel only appears while the wind blows. */
   readonly windActive?: boolean;
+  /** Map-exclusive target variants: spawn weight overrides per type. */
+  readonly weightOverrides?: Readonly<Partial<Record<TargetTypeId, number>>>;
 }
 
 /** True if the type may spawn now: phase gate, per-type limit and wind gate. */
@@ -102,9 +104,14 @@ export function isTypeAvailable(
   return true;
 }
 
-/** Phase-aware spawn weight of a type. */
-export function typeWeight(type: TargetTypeConfig, progress: number): number {
-  return Math.max(0, type.phaseWeights[phaseIndex(progress)] ?? type.weight);
+/** Phase-aware spawn weight of a type (map overrides win). */
+export function typeWeight(
+  type: TargetTypeConfig,
+  progress: number,
+  overrides?: Readonly<Partial<Record<TargetTypeId, number>>>,
+): number {
+  const override = overrides?.[type.id];
+  return Math.max(0, override ?? type.phaseWeights[phaseIndex(progress)] ?? type.weight);
 }
 
 export function pickTargetType(
@@ -116,11 +123,14 @@ export function pickTargetType(
   if (totalActive(activeCount) >= maxActiveTargets(difficultyForPhase(progress))) return null;
   const candidates = TARGET_TYPE_LIST.filter((t) => isTypeAvailable(t, progress, activeCount, ctx));
   if (candidates.length === 0) return null;
-  const total = candidates.reduce((sum, t) => sum + typeWeight(t, progress), 0);
+  const total = candidates.reduce(
+    (sum, t) => sum + typeWeight(t, progress, ctx.weightOverrides),
+    0,
+  );
   if (total <= 0) return null;
   let r = rng.nextFloat() * total;
   for (const t of candidates) {
-    r -= typeWeight(t, progress);
+    r -= typeWeight(t, progress, ctx.weightOverrides);
     if (r <= 0) return t.id;
   }
   return candidates.at(-1)?.id ?? null;

@@ -1,21 +1,26 @@
 /** Moorland Mayhem – Featherstorm.
  * Boot: settings + language from the savegame, Phaser game with BootScene + GameScene,
- * DOM views on top (Title -> Game/HUD -> Pause/Results), audio unlock on first interaction,
- * CSS variables from the palette.
+ * DOM views on top (Title -> Menu -> Mode -> Map -> Game/HUD -> Pause/Results),
+ * audio unlock on first interaction, CSS variables from the palette.
  */
 import './style.css';
 import * as Phaser from 'phaser';
 import { audio } from './audio/audio';
-import { DEFAULT_MAP_ID } from './config/maps';
+import { DEFAULT_MAP_ID, MAP_LIST, type MapId } from './config/maps';
+import { DEFAULT_MODE_ID, MODE_LIST, type ModeId } from './config/modes';
 import { appEvents } from './core/events';
 import { getLanguage, initLanguage, onLanguageChanged, t } from './core/i18n';
 import { loadSave, saveStore } from './core/save';
 import { initSettings, onSettingsChanged } from './core/settings';
 import { GAME_SCENE_KEY, GameScene } from './game/GameScene';
 import type { RoundResults } from './game/logic/roundResult';
+import { todayDailySeed } from './game/logic/dailySeed';
 import { BootScene } from './game/scenes/BootScene';
 import { MAP_PALETTES, UI_PALETTE } from './render/palette';
 import { HudView } from './ui/HudView';
+import { MapSelectView, type MapCard } from './ui/MapSelectView';
+import { MenuView } from './ui/MenuView';
+import { ModeSelectView, type ModeCard } from './ui/ModeSelectView';
 import { PauseView } from './ui/PauseView';
 import { ResultsView } from './ui/ResultsView';
 import { TitleView } from './ui/TitleView';
@@ -66,7 +71,9 @@ const game = new Phaser.Game({
 
 // ------------------------------------------------------------------ view flow (DOM overlay over the canvas)
 
-const ROUND_MODE = 'classic' as const;
+/** Mode + map chosen in the selection views; the results screen restarts with them. */
+let selectedMode: ModeId = DEFAULT_MODE_ID;
+let selectedMap: MapId = DEFAULT_MAP_ID;
 const uiLayer = getUiLayer();
 let overlay: View | null = null;
 let hud: HudView | null = null;
@@ -101,8 +108,62 @@ function startRound(): void {
   if (hud) void hud.destroy();
   hud = new HudView();
   hud.attach(uiLayer);
-  appEvents.emit('map:changed', { mapId: DEFAULT_MAP_ID });
-  game.scene.start(GAME_SCENE_KEY, { mode: ROUND_MODE, map: DEFAULT_MAP_ID });
+  appEvents.emit('map:changed', { mapId: selectedMap });
+  game.scene.start(GAME_SCENE_KEY, { mode: selectedMode, map: selectedMap });
+}
+
+function showMenu(): void {
+  game.scene.stop(GAME_SCENE_KEY);
+  void closePause();
+  if (hud) {
+    void hud.destroy();
+    hud = null;
+  }
+  void showOverlay(new MenuView({ onStart: showModeSelect, onBack: showTitle }));
+}
+
+/** Best score of a mode over all maps (null if never played). */
+function bestScoreForMode(save: ReturnType<typeof loadSave>, mode: ModeId): number | null {
+  const entries = Object.values(save.highscores[mode] ?? {});
+  return entries.length ? Math.max(...entries.map((entry) => entry.score)) : null;
+}
+
+function showModeSelect(): void {
+  const save = loadSave();
+  const modes: ModeCard[] = MODE_LIST.map((config) => ({
+    config,
+    best: bestScoreForMode(save, config.id),
+  }));
+  const dailyBest = save.dailyBest[todayDailySeed()]?.score ?? null;
+  void showOverlay(
+    new ModeSelectView({
+      modes,
+      dailyBest,
+      onSelect: (mode) => {
+        selectedMode = mode;
+        showMapSelect();
+      },
+      onBack: showMenu,
+    }),
+  );
+}
+
+function showMapSelect(): void {
+  const save = loadSave();
+  const maps: MapCard[] = MAP_LIST.map((config) => ({
+    config,
+    best: save.highscores[selectedMode]?.[config.id]?.score ?? null,
+  }));
+  void showOverlay(
+    new MapSelectView({
+      maps,
+      onSelect: (map) => {
+        selectedMap = map;
+        startRound();
+      },
+      onBack: showModeSelect,
+    }),
+  );
 }
 
 function showTitle(): void {
@@ -112,9 +173,16 @@ function showTitle(): void {
     void hud.destroy();
     hud = null;
   }
-  const best = loadSave().highscores[ROUND_MODE]?.[DEFAULT_MAP_ID] ?? null;
+  const best =
+    selectedMode === 'daily'
+      ? (loadSave().dailyBest[todayDailySeed()] ?? null)
+      : (loadSave().highscores[selectedMode]?.[selectedMap] ?? null);
   void showOverlay(
-    new TitleView({ onStart: startRound, bestScore: best?.score, bestRank: best?.rank }),
+    new TitleView({
+      onStart: showMenu,
+      bestScore: best?.score,
+      bestRank: best?.rank,
+    }),
   );
 }
 
@@ -126,7 +194,7 @@ appEvents.on('game:roundEnd', ({ results }: { results: RoundResults }) => {
     hud = null;
   }
   void closePause();
-  void showOverlay(new ResultsView({ results, onAgain: startRound, onMenu: showTitle }));
+  void showOverlay(new ResultsView({ results, onAgain: startRound, onMenu: showMenu }));
 });
 
 appEvents.on('game:state', ({ state }) => {
@@ -135,7 +203,8 @@ appEvents.on('game:state', ({ state }) => {
     pauseView = new PauseView({
       onResume: () => gameScene().resume(),
       onRestart: () => startRound(),
-      onMenu: () => showTitle(),
+      onMenu: () => showMenu(),
+      onFinish: selectedMode === 'endless' ? () => gameScene().endRound() : undefined,
     });
     pauseView.attach(uiLayer);
     return;

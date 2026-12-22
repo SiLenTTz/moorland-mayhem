@@ -23,8 +23,8 @@ export const COMBO_MAX_MULTIPLIER = 8;
 /** From this count on, a miss only halves the combo instead of resetting it. */
 export const COMBO_SALVAGE_THRESHOLD = 10;
 
-export function comboMultiplierFor(count: number): number {
-  const stages = Math.floor(Math.max(0, count) / COMBO_STEP);
+export function comboMultiplierFor(count: number, step: number = COMBO_STEP): number {
+  const stages = Math.floor(Math.max(0, count) / Math.max(1, step));
   return 1 + Math.min(stages, COMBO_MAX_MULTIPLIER - 1);
 }
 
@@ -44,7 +44,7 @@ export class Combo {
   constructor(private readonly config: ComboConfig = COMBO) {}
 
   get multiplier(): number {
-    return comboMultiplierFor(this.count);
+    return comboMultiplierFor(this.count, this.config.step ?? COMBO_STEP);
   }
 
   get currentCount(): number {
@@ -92,6 +92,8 @@ export class Combo {
   miss(): ComboState {
     this.perfectStreak = 0;
     this.noMissStreak = 0;
+    // Zen mode: misses never destroy the combo.
+    if (this.config.keepOnMiss) return this.state;
     if (this.count >= COMBO_SALVAGE_THRESHOLD) {
       this.count = Math.floor(this.count / 2);
       this.timeLeftMs = this.config.comboWindowMs;
@@ -127,7 +129,7 @@ export class Combo {
       const decayMs = this.config.comboDecayMs;
       while (this.decayElapsedMs >= decayMs && this.count > 0) {
         this.decayElapsedMs -= decayMs;
-        this.count = Math.max(0, this.count - COMBO_STEP);
+        this.count = Math.max(0, this.count - (this.config.step ?? COMBO_STEP));
       }
       if (this.count <= 0) {
         this.count = 0;

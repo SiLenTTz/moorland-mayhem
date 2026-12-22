@@ -19,6 +19,8 @@ export interface ChainEffects {
   readonly trickshot?: boolean;
   /** Secret achievement text key. */
   readonly achievementKey?: TranslationKey;
+  /** Payoff releases a golden swarm (goldschnabel + schwarmvogel bonus spawns for a while). */
+  readonly goldenSwarm?: boolean;
 }
 
 export interface ChainStepConfig {
@@ -61,7 +63,13 @@ export const CHAINS: readonly ChainConfig[] = [
         action: 'resonance',
         delayMs: 600,
         auto: true,
-        effects: { spawn: 6, mult: 2, multMs: 6_000, achievementKey: 'chain.secret.seilglocke' },
+        effects: {
+          spawn: 6,
+          mult: 2,
+          multMs: 6_000,
+          goldenSwarm: true,
+          achievementKey: 'chain.secret.seilglocke',
+        },
       },
     ],
   },
